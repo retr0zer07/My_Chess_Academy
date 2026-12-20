@@ -7,6 +7,7 @@ interface PlayerInsightsProps {
   games: GameAnalysis[]
   username: string
   onReview: (game: GameAnalysis, ply: number) => void
+  section?: 'summary' | 'patterns'
 }
 
 function lossLabel(move: GameAnalysis['moves'][number]): string {
@@ -38,6 +39,7 @@ export default function PlayerInsights({
   games,
   username,
   onReview,
+  section = 'summary',
 }: PlayerInsightsProps) {
   const report = useMemo(
     () => buildInsightsReport(games, username),
@@ -45,7 +47,7 @@ export default function PlayerInsights({
   )
   const priorityPattern = report.patterns[0]
 
-  return (
+  if (section === 'summary') return (
     <section className="insights-section">
       <div className="insights-hero">
         <div>
@@ -95,7 +97,11 @@ export default function PlayerInsights({
           </div>
         </div>
       )}
+    </section>
+  )
 
+  return (
+    <section className="insights-section insights-section--patterns">
       <div className="insight-grid">
         <article className="phase-report">
           <div className="insight-card-heading">

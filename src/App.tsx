@@ -35,6 +35,8 @@ const verdictLabels: Record<MoveAssessment['verdict'], string> = {
   blunder: 'Grave',
 }
 
+type DashboardSection = 'summary' | 'patterns' | 'games'
+
 function CrownIcon() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -255,6 +257,7 @@ export default function App() {
   const [progress, setProgress] = useState<AnalysisProgress>(INITIAL_PROGRESS)
   const [cacheCount, setCacheCount] = useState(getInitialCacheCount)
   const [review, setReview] = useState<{ analysis: GameAnalysis; ply?: number } | null>(null)
+  const [dashboardSection, setDashboardSection] = useState<DashboardSection>('summary')
   const abortRef = useRef<AbortController | null>(null)
 
   useEffect(() => () => abortRef.current?.abort(), [])
@@ -281,6 +284,7 @@ export default function App() {
     abortRef.current = controller
     setRunning(true)
     setResults([])
+    setDashboardSection('summary')
     setError('')
     setNotice('')
     setProgress({ ...INITIAL_PROGRESS })
@@ -366,6 +370,12 @@ export default function App() {
 
       setCacheCount(getInitialCacheCount())
       setProgress((current) => ({ ...current, phase: 'complete' }))
+      requestAnimationFrame(() =>
+        document.getElementById('analysis-dashboard')?.scrollIntoView({
+          behavior: 'smooth',
+          block: 'start',
+        }),
+      )
     } catch (caught) {
       if (!(caught instanceof DOMException && caught.name === 'AbortError')) {
         setError(caught instanceof Error ? caught.message : 'Ocurrió un error inesperado.')
@@ -385,6 +395,16 @@ export default function App() {
     } catch {
       setError('No se pudo borrar la caché local del navegador.')
     }
+  }
+
+  function selectDashboardSection(section: DashboardSection) {
+    setDashboardSection(section)
+    requestAnimationFrame(() =>
+      document.getElementById('analysis-dashboard')?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      }),
+    )
   }
 
   return (
@@ -498,35 +518,81 @@ export default function App() {
         )}
 
         {results.length > 0 && (
-          <section className="results-section">
+          <section className="results-section" id="analysis-dashboard">
+            <div className="dashboard-topbar">
+              <div>
+                <span className="dashboard-user-mark">{username.slice(0, 1).toUpperCase()}</span>
+                <div>
+                  <strong>{username}</strong>
+                  <span>{results.length} partidas analizadas</span>
+                </div>
+              </div>
+              <nav className="dashboard-tabs" aria-label="Secciones del análisis">
+                <button
+                  type="button"
+                  className={dashboardSection === 'summary' ? 'active' : ''}
+                  onClick={() => selectDashboardSection('summary')}
+                >
+                  <span>01</span> Resumen
+                </button>
+                <button
+                  type="button"
+                  className={dashboardSection === 'patterns' ? 'active' : ''}
+                  onClick={() => selectDashboardSection('patterns')}
+                >
+                  <span>02</span> Patrones
+                  <b>{results.reduce((total, game) => total + game.moves.filter((move) =>
+                    move.color === (game.white.username.toLowerCase() === username.toLowerCase() ? 'white' : 'black') &&
+                    ['mistake', 'blunder'].includes(move.verdict),
+                  ).length, 0)}</b>
+                </button>
+                <button
+                  type="button"
+                  className={dashboardSection === 'games' ? 'active' : ''}
+                  onClick={() => selectDashboardSection('games')}
+                >
+                  <span>03</span> Partidas
+                  <b>{results.length}</b>
+                </button>
+              </nav>
+              <div className="cache-summary dashboard-cache">
+                <span>{cacheCount} en caché</span>
+                {cacheCount > 0 && (
+                  <button type="button" onClick={clearCache}>Borrar</button>
+                )}
+              </div>
+            </div>
+
+            {dashboardSection !== 'games' && (
             <PlayerInsights
               games={results}
               username={username}
               onReview={(analysis, ply) => setReview({ analysis, ply })}
+              section={dashboardSection}
             />
-            <div className="section-heading">
-              <span className="step-number">02</span>
-              <div>
-                <h2>Tu partida, con lupa</h2>
-                <p>Revisa la precisión, la pérdida media y los momentos que cambiaron el juego.</p>
+            )}
+
+            {dashboardSection === 'games' && (
+              <div className="games-panel">
+                <div className="section-heading">
+                  <span className="step-number">03</span>
+                  <div>
+                    <h2>Tus partidas analizadas</h2>
+                    <p>Abre una partida o salta directamente a un error señalado.</p>
+                  </div>
+                </div>
+                <div className="results-grid">
+                  {results.map((analysis) => (
+                    <ResultCard
+                      key={analysis.id}
+                      analysis={analysis}
+                      username={username}
+                      onReview={(selectedAnalysis, ply) => setReview({ analysis: selectedAnalysis, ply })}
+                    />
+                  ))}
+                </div>
               </div>
-              <div className="cache-summary">
-                <span>Guardados en este navegador: {cacheCount}</span>
-                {cacheCount > 0 && (
-                  <button type="button" onClick={clearCache}>Borrar caché</button>
-                )}
-              </div>
-            </div>
-            <div className="results-grid">
-              {results.map((analysis) => (
-                <ResultCard
-                  key={analysis.id}
-                  analysis={analysis}
-                  username={username}
-                  onReview={(selectedAnalysis, ply) => setReview({ analysis: selectedAnalysis, ply })}
-                />
-              ))}
-            </div>
+            )}
           </section>
         )}
 
