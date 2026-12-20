@@ -3,6 +3,7 @@ import { analyzeGame, analysisIdForGame } from './lib/analyze'
 import { fetchRecentGames } from './lib/chessCom'
 import { StockfishClient } from './lib/stockfish'
 import GameReview from './components/GameReview'
+import PlayerInsights from './components/PlayerInsights'
 import {
   clearAnalysisCache,
   countCachedAnalyses,
@@ -498,6 +499,11 @@ export default function App() {
 
         {results.length > 0 && (
           <section className="results-section">
+            <PlayerInsights
+              games={results}
+              username={username}
+              onReview={(analysis, ply) => setReview({ analysis, ply })}
+            />
             <div className="section-heading">
               <span className="step-number">02</span>
               <div>

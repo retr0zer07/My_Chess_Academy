@@ -8,6 +8,7 @@ Aplicación web con **React, TypeScript y Vite** que consulta partidas públicas
 - Analiza las posiciones con Stockfish 19 Lite a profundidad 9.
 - Muestra precisión aproximada, pérdida media, imprecisiones, errores y errores graves.
 - Incluye una revisión guiada con tablero, línea principal, mejor jugada, navegación y explicación de cada error.
+- Crea un informe agregado con patrones recurrentes, fase más vulnerable, color más sólido y evidencia clicable.
 - Compara la posición anterior con la jugada realizada y propone un ejercicio concreto para entrenarla.
 - Distingue mates forzados, piezas colgadas, jaques/ataques, capturas desaprovechadas, seguridad del rey, pérdidas de tiempo y coordinación.
 - Informa el progreso por posición y partida sin bloquear la interfaz.
