@@ -1,5 +1,6 @@
 import { Chess } from 'chess.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { defaultPieces } from 'react-chessboard'
 import { explainMove, uciToSan } from '../lib/review'
 import type { GameAnalysis, MoveAssessment } from '../types'
 
@@ -8,11 +9,6 @@ interface GameReviewProps {
   username: string
   initialPly?: number
   onClose: () => void
-}
-
-const pieceSymbols: Record<string, string> = {
-  wk: '♔', wq: '♕', wr: '♖', wb: '♗', wn: '♘', wp: '♙',
-  bk: '♚', bq: '♛', br: '♜', bb: '♝', bn: '♞', bp: '♟',
 }
 
 const verdictLabels: Record<MoveAssessment['verdict'], string> = {
@@ -48,6 +44,8 @@ function ChessBoard({
   playedMove,
   bestMove,
   playedVerdict,
+  showPlayedHighlights,
+  showBestHighlights,
   showPlayedArrow,
   showBestArrow,
 }: {
@@ -56,6 +54,8 @@ function ChessBoard({
   playedMove?: string
   bestMove?: string
   playedVerdict?: MoveAssessment['verdict']
+  showPlayedHighlights?: boolean
+  showBestHighlights?: boolean
   showPlayedArrow?: boolean
   showBestArrow?: boolean
 }) {
@@ -110,24 +110,25 @@ function ChessBoard({
           const classNames = [
             'board-square',
             isLight ? 'board-square--light' : 'board-square--dark',
-            playedSquares.includes(square) ? `board-square--played-${playedKind}` : '',
-            bestSquares.includes(square) ? 'board-square--best' : '',
-            showPlayedArrow && playedFrom === square ? `board-square--from board-square--from-${playedKind}` : '',
-            showPlayedArrow && playedTo === square ? `board-square--to board-square--to-${playedKind}` : '',
-            showBestArrow && bestFrom === square && !sameMove ? 'board-square--best-from' : '',
-            showBestArrow && bestTo === square && !sameMove ? 'board-square--best-to' : '',
+            showPlayedHighlights && playedSquares.includes(square) ? `board-square--played-${playedKind}` : '',
+            showBestHighlights && bestSquares.includes(square) ? 'board-square--best' : '',
+            showPlayedHighlights && playedFrom === square ? `board-square--from board-square--from-${playedKind}` : '',
+            showPlayedHighlights && playedTo === square ? `board-square--to board-square--to-${playedKind}` : '',
+            showBestHighlights && bestFrom === square && !sameMove ? 'board-square--best-from' : '',
+            showBestHighlights && bestTo === square && !sameMove ? 'board-square--best-to' : '',
           ].filter(Boolean).join(' ')
 
           return (
             <div className={classNames} key={square} aria-label={square}>
               {visualColumn === 0 && <span className="rank-label">{rank}</span>}
               {visualRow === 7 && <span className="file-label">{file}</span>}
-              {piece && (
-                <span className={`piece piece--${piece.color}`}>
-                  {pieceSymbols[`${piece.color}${piece.type}`]}
-                </span>
+              {piece && (() => {
+                const Piece = defaultPieces[`${piece.color}${piece.type.toUpperCase()}`]
+                return Piece ? <span className="piece-svg">{Piece({ svgStyle: { display: 'block' } })}</span> : null
+              })()}
+              {showBestHighlights && bestSquares[1] === square && !sameMove && (
+                <span className="best-marker">Mejor</span>
               )}
-              {bestSquares[1] === square && <span className="best-marker">Mejor</span>}
             </div>
           )
         }),
@@ -178,6 +179,7 @@ export default function GameReview({
   const [moveIndex, setMoveIndex] = useState(firstIndex)
   const [viewMode, setViewMode] = useState<'before' | 'played' | 'best'>('before')
   const [orientation, setOrientation] = useState<'white' | 'black'>(playerColor)
+  const [showArrows, setShowArrows] = useState(false)
   const moveListRef = useRef<HTMLElement>(null)
   const currentMove = analysis.moves[moveIndex]
   const lesson = explainMove(currentMove)
@@ -328,6 +330,14 @@ export default function GameReview({
               >
                 ↻ Girar tablero
               </button>
+              <button
+                type="button"
+                className={showArrows ? 'active' : ''}
+                onClick={() => setShowArrows((visible) => !visible)}
+                aria-pressed={showArrows}
+              >
+                {showArrows ? 'Ocultar flechas' : 'Mostrar flechas'}
+              </button>
             </div>
 
             <div className="board-move-context">
@@ -358,8 +368,10 @@ export default function GameReview({
               playedMove={currentMove.uci}
               bestMove={currentMove.bestMove}
               playedVerdict={currentMove.verdict}
-              showPlayedArrow={viewMode !== 'best'}
-              showBestArrow={viewMode !== 'played'}
+              showPlayedHighlights={viewMode !== 'best'}
+              showBestHighlights={viewMode !== 'played'}
+              showPlayedArrow={showArrows && viewMode !== 'best'}
+              showBestArrow={showArrows && viewMode !== 'played'}
             />
 
             <div className="board-controls">
