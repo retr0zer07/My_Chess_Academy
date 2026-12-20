@@ -102,13 +102,31 @@ export default function GameReview({
       : analysis.moves.findIndex((move) => errors.some((error) => error.ply === move.ply)),
   )
   const [moveIndex, setMoveIndex] = useState(firstIndex)
-  const [showAfter, setShowAfter] = useState(false)
+  const [viewMode, setViewMode] = useState<'before' | 'played' | 'best'>('before')
   const [orientation, setOrientation] = useState<'white' | 'black'>(playerColor)
   const currentMove = analysis.moves[moveIndex]
   const lesson = explainMove(currentMove)
   const playedSan = currentMove.san
   const bestMoveSan = uciToSan(currentMove.fenBefore, currentMove.bestMove)
-  const displayedFen = showAfter ? currentMove.fenAfter : currentMove.fenBefore
+  const bestFen = useMemo(() => {
+    try {
+      const bestPosition = new Chess(currentMove.fenBefore)
+      bestPosition.move({
+        from: currentMove.bestMove.slice(0, 2),
+        to: currentMove.bestMove.slice(2, 4),
+        promotion: currentMove.bestMove[4],
+      })
+      return bestPosition.fen()
+    } catch {
+      return currentMove.fenBefore
+    }
+  }, [currentMove])
+  const displayedFen =
+    viewMode === 'played'
+      ? currentMove.fenAfter
+      : viewMode === 'best'
+        ? bestFen
+        : currentMove.fenBefore
   const isMyMove = currentMove.color === playerColor
 
   useEffect(() => {
@@ -116,11 +134,11 @@ export default function GameReview({
       if (event.key === 'Escape') onClose()
       if (event.key === 'ArrowLeft') {
         setMoveIndex((index) => Math.max(0, index - 1))
-        setShowAfter(false)
+        setViewMode('before')
       }
       if (event.key === 'ArrowRight') {
         setMoveIndex((index) => Math.min(analysis.moves.length - 1, index + 1))
-        setShowAfter(false)
+        setViewMode('before')
       }
     }
     document.addEventListener('keydown', onKeyDown)
@@ -129,7 +147,7 @@ export default function GameReview({
 
   function selectMove(index: number) {
     setMoveIndex(index)
-    setShowAfter(false)
+    setViewMode('before')
   }
 
   return (
@@ -164,8 +182,8 @@ export default function GameReview({
             <ChessBoard
               fen={displayedFen}
               orientation={orientation}
-              playedMove={showAfter ? currentMove.uci : undefined}
-              bestMove={showAfter ? undefined : currentMove.bestMove}
+              playedMove={viewMode === 'played' ? currentMove.uci : viewMode === 'best' ? currentMove.bestMove : undefined}
+              bestMove={viewMode === 'before' ? currentMove.bestMove : undefined}
             />
 
             <div className="board-controls">
@@ -179,17 +197,24 @@ export default function GameReview({
               </button>
               <button
                 type="button"
-                className={!showAfter ? 'active' : ''}
-                onClick={() => setShowAfter(false)}
+                className={viewMode === 'before' ? 'active' : ''}
+                onClick={() => setViewMode('before')}
               >
                 Posición anterior
               </button>
               <button
                 type="button"
-                className={showAfter ? 'active' : ''}
-                onClick={() => setShowAfter(true)}
+                className={viewMode === 'played' ? 'active' : ''}
+                onClick={() => setViewMode('played')}
               >
-                Jugada realizada
+                Tu jugada
+              </button>
+              <button
+                type="button"
+                className={viewMode === 'best' ? 'active active--best' : ''}
+                onClick={() => setViewMode('best')}
+              >
+                Jugada correcta
               </button>
               <button
                 type="button"
@@ -214,6 +239,7 @@ export default function GameReview({
                   onClick={() => selectMove(index)}
                   title={`${move.moveNumber}${move.color === 'black' ? '…' : '.'} ${move.san}`}
                 >
+                  {move.verdict === 'blunder' ? <b className="error-symbol">??</b> : move.verdict === 'mistake' ? <b className="error-symbol">?</b> : null}
                   {move.moveNumber}{move.color === 'black' ? '…' : '.'} {move.san}
                 </button>
               ))}
@@ -235,8 +261,8 @@ export default function GameReview({
             <div className="best-move-card">
               <span>Stockfish recomienda</span>
               <strong>{bestMoveSan}</strong>
-              <button type="button" onClick={() => setShowAfter(false)}>
-                Ver en el tablero
+              <button type="button" onClick={() => setViewMode('best')}>
+                Mostrar jugada correcta
               </button>
               <code>{currentMove.principalVariation || currentMove.bestMove}</code>
             </div>
@@ -244,6 +270,18 @@ export default function GameReview({
             <section className="lesson-card">
               <span>POR QUÉ IMPORTA</span>
               <h3>{lesson.title}</h3>
+              <div className="move-comparison">
+                <div>
+                  <span>Realizaste</span>
+                  <strong>{playedSan}</strong>
+                </div>
+                <div className="move-comparison__arrow">→</div>
+                <div>
+                  <span>Era correcto</span>
+                  <strong>{bestMoveSan}</strong>
+                </div>
+              </div>
+              <h4>Por qué fue mala</h4>
               <p>{lesson.problem}</p>
               <div>
                 <h4>Cómo mejorar</h4>

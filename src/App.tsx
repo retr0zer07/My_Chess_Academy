@@ -112,6 +112,13 @@ function ResultCard({
     )
     .sort((left, right) => right.centipawnLoss - left.centipawnLoss)
     .slice(0, 5)
+  const criticalMoves = analysis.moves
+    .filter(
+      (move) =>
+        move.color === playerColor &&
+        ['mistake', 'blunder'].includes(move.verdict),
+    )
+    .sort((left, right) => right.centipawnLoss - left.centipawnLoss)
 
   return (
     <article className="result-card">
@@ -159,6 +166,29 @@ function ResultCard({
           </div>
         </div>
       </div>
+
+      {criticalMoves.length > 0 && (
+        <div className="critical-errors">
+          <span>Errores que debes revisar</span>
+          <div>
+            {criticalMoves.slice(0, 6).map((move) => (
+              <button
+                key={move.ply}
+                type="button"
+                className={`critical-error critical-error--${move.verdict}`}
+                onClick={() => onReview(analysis, move.ply)}
+                aria-label={`Revisar ${move.verdict === 'blunder' ? 'error grave' : 'error'} ${move.moveNumber}: ${move.san}`}
+              >
+                <strong>
+                  {move.verdict === 'blunder' ? '??' : '?'}{' '}
+                  {move.moveNumber}{move.color === 'black' ? '…' : '.'} {move.san}
+                </strong>
+                <span>-{(move.centipawnLoss / 100).toFixed(1)}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       <button className="open-review-button" type="button" onClick={() => onReview(analysis)}>
         Abrir revisión guiada <span>→</span>
