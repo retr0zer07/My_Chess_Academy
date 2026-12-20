@@ -384,6 +384,87 @@ h1 em {
   letter-spacing: .5px;
   text-transform: uppercase;
 }
+.board-square--from::before,
+.board-square--to::before {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  pointer-events: none;
+}
+.board-square--from-played::before { background: rgba(255, 197, 107, .35); }
+.board-square--to-played::before { background: rgba(255, 197, 107, .48); }
+.board-square--from-best::before { background: rgba(184, 241, 61, .22); }
+.board-square--to-best::before { background: rgba(184, 241, 61, .48); }
+.move-square-label {
+  position: absolute;
+  z-index: 4;
+  left: 3px;
+  bottom: 3px;
+  padding: 2px 3px;
+  color: #102014;
+  background: rgba(244, 252, 226, .88);
+  border-radius: 2px;
+  font-size: 6px;
+  font-weight: 800;
+  letter-spacing: .4px;
+  text-transform: uppercase;
+}
+
+.move-arrow {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+.move-arrow line {
+  stroke-width: .19;
+  stroke-linecap: round;
+}
+.move-arrow circle { stroke-width: .08; }
+.move-arrow--played line, .move-arrow--played circle {
+  stroke: #ffc56b;
+  fill: #ffc56b;
+}
+.move-arrow--played path { fill: #ffc56b; }
+.move-arrow--best line, .move-arrow--best circle {
+  stroke: #b8f13d;
+  fill: #b8f13d;
+}
+.move-arrow--best path { fill: #b8f13d; }
+
+.board-move-context {
+  min-height: 51px;
+  margin-bottom: 9px;
+  padding: 9px 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #102219;
+  border: 1px solid #294135;
+  border-radius: 5px;
+}
+.board-move-context > div:nth-child(2) { display: flex; min-width: 0; flex-direction: column; }
+.board-move-context strong { color: #edf3ee; font-size: 13px; }
+.board-move-context span { color: #71877a; font-size: 9px; white-space: nowrap; }
+.board-view-dot {
+  width: 9px;
+  height: 9px;
+  flex: 0 0 auto;
+  background: #ffc56b;
+  border-radius: 50%;
+  box-shadow: 0 0 10px currentColor;
+}
+.board-view-dot--best { background: var(--green); }
+.board-view-dot--before { background: #79e7c1; }
+.board-legend { margin-left: auto; display: flex; gap: 9px; }
+.board-legend span { display: flex; align-items: center; gap: 4px; }
+.board-legend i { width: 8px; height: 8px; display: inline-block; border-radius: 2px; }
+.legend-from { background: #ffc56b; }
+.legend-to { border: 2px solid #ffc56b; }
 
 .result-badge--win { color: var(--green); background: rgba(184, 241, 61, .1); }
 .external-link { color: #8aa095; font-size: 18px; }
@@ -582,7 +663,14 @@ h1 em {
   padding-top: 27px;
 }
 
-.board-column { min-width: 0; max-width: 650px; width: 100%; justify-self: center; }
+.board-column {
+  min-width: 0;
+  max-width: 650px;
+  width: 100%;
+  position: sticky;
+  top: 18px;
+  justify-self: center;
+}
 
 .move-navigator {
   max-height: min(720px, calc(100vh - 180px));
@@ -691,6 +779,7 @@ h1 em {
 .evaluation-chip span { color: #74897c; font-size: 9px; text-transform: uppercase; }
 
 .chessboard {
+  position: relative;
   width: 100%;
   aspect-ratio: 1;
   display: grid;
@@ -986,6 +1075,7 @@ footer a { white-space: nowrap; }
     order: 2;
   }
   .board-column { order: 1; }
+  .board-column { position: static; }
   .lesson-column { order: 3; }
 }
 

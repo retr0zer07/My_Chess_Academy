@@ -34,11 +34,15 @@ function ChessBoard({
   orientation,
   playedMove,
   bestMove,
+  moveArrow,
+  arrowKind,
 }: {
   fen: string
   orientation: 'white' | 'black'
   playedMove?: string
   bestMove?: string
+  moveArrow?: string
+  arrowKind?: 'played' | 'best'
 }) {
   const chess = useMemo(() => new Chess(fen), [fen])
   const rows = chess.board()
@@ -48,6 +52,19 @@ function ChessBoard({
   const ranks = orientation === 'white' ? ['8', '7', '6', '5', '4', '3', '2', '1'] : ['1', '2', '3', '4', '5', '6', '7', '8']
   const bestSquares = [bestMove?.slice(0, 2), bestMove?.slice(2, 4)]
   const playedSquares = [playedMove?.slice(0, 2), playedMove?.slice(2, 4)]
+  const fromSquare = moveArrow?.slice(0, 2)
+  const toSquare = moveArrow?.slice(2, 4)
+
+  function squareCenter(square?: string): { x: number; y: number } | undefined {
+    if (!square || !/^[a-h][1-8]$/.test(square)) return undefined
+    const fileIndex = files.indexOf(square[0])
+    const rankIndex = ranks.indexOf(square[1])
+    if (fileIndex < 0 || rankIndex < 0) return undefined
+    return { x: fileIndex + 0.5, y: rankIndex + 0.5 }
+  }
+
+  const from = squareCenter(fromSquare)
+  const to = squareCenter(toSquare)
 
   return (
     <div className="chessboard" aria-label={`Tablero de ajedrez, orientación de ${orientation}`}>
@@ -63,6 +80,8 @@ function ChessBoard({
             isLight ? 'board-square--light' : 'board-square--dark',
             playedSquares.includes(square) ? 'board-square--played' : '',
             bestSquares.includes(square) ? 'board-square--best' : '',
+            fromSquare === square ? `board-square--from board-square--from-${arrowKind}` : '',
+            toSquare === square ? `board-square--to board-square--to-${arrowKind}` : '',
           ].filter(Boolean).join(' ')
 
           return (
@@ -75,9 +94,28 @@ function ChessBoard({
                 </span>
               )}
               {bestSquares[1] === square && <span className="best-marker">Mejor</span>}
+              {fromSquare === square && <span className="move-square-label">desde</span>}
+              {toSquare === square && <span className="move-square-label">hasta</span>}
             </div>
           )
         }),
+      )}
+      {from && to && (
+        <svg className={`move-arrow move-arrow--${arrowKind}`} viewBox="0 0 8 8" aria-hidden="true">
+          <defs>
+            <marker id={`arrow-${arrowKind}`} markerWidth="4" markerHeight="4" refX="3.2" refY="2" orient="auto">
+              <path d="M0,0 L4,2 L0,4 Z" />
+            </marker>
+          </defs>
+          <line
+            x1={from.x}
+            y1={from.y}
+            x2={to.x}
+            y2={to.y}
+            markerEnd={`url(#arrow-${arrowKind})`}
+          />
+          <circle cx={from.x} cy={from.y} r=".11" />
+        </svg>
       )}
     </div>
   )
@@ -102,7 +140,7 @@ export default function GameReview({
       : analysis.moves.findIndex((move) => errors.some((error) => error.ply === move.ply)),
   )
   const [moveIndex, setMoveIndex] = useState(firstIndex)
-  const [viewMode, setViewMode] = useState<'before' | 'played' | 'best'>('before')
+  const [viewMode, setViewMode] = useState<'before' | 'played' | 'best'>('played')
   const [orientation, setOrientation] = useState<'white' | 'black'>(playerColor)
   const moveListRef = useRef<HTMLElement>(null)
   const currentMove = analysis.moves[moveIndex]
@@ -131,15 +169,24 @@ export default function GameReview({
   const isMyMove = currentMove.color === playerColor
 
   useEffect(() => {
+    const overlay = document.querySelector<HTMLElement>('.review-overlay')
+    if (overlay) overlay.scrollTop = 0
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = ''
+    }
+  }, [])
+
+  useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') onClose()
       if (event.key === 'ArrowLeft') {
         setMoveIndex((index) => Math.max(0, index - 1))
-        setViewMode('before')
+        setViewMode('played')
       }
       if (event.key === 'ArrowRight') {
         setMoveIndex((index) => Math.min(analysis.moves.length - 1, index + 1))
-        setViewMode('before')
+        setViewMode('played')
       }
     }
     document.addEventListener('keydown', onKeyDown)
@@ -160,7 +207,7 @@ export default function GameReview({
 
   function selectMove(index: number) {
     setMoveIndex(index)
-    setViewMode('before')
+    setViewMode('played')
   }
 
   const moveRows = Array.from(
@@ -247,11 +294,34 @@ export default function GameReview({
               </button>
             </div>
 
+            <div className="board-move-context">
+              <span className={`board-view-dot board-view-dot--${viewMode}`} />
+              <div>
+                <strong>
+                  {currentMove.moveNumber}{currentMove.color === 'black' ? '…' : '.'}{' '}
+                  {viewMode === 'best' ? bestMoveSan : playedSan}
+                </strong>
+                <span>
+                  {viewMode === 'before'
+                    ? `Antes de mover · recomendación: ${bestMoveSan}`
+                    : viewMode === 'played'
+                      ? `Jugada realizada: ${currentMove.uci.slice(0, 2)} → ${currentMove.uci.slice(2, 4)}`
+                      : `Jugada correcta: ${currentMove.bestMove.slice(0, 2)} → ${currentMove.bestMove.slice(2, 4)}`}
+                </span>
+              </div>
+              <div className="board-legend">
+                <span><i className="legend-from" /> Desde</span>
+                <span><i className="legend-to" /> Hasta</span>
+              </div>
+            </div>
+
             <ChessBoard
               fen={displayedFen}
               orientation={orientation}
               playedMove={viewMode === 'played' ? currentMove.uci : viewMode === 'best' ? currentMove.bestMove : undefined}
               bestMove={viewMode === 'before' ? currentMove.bestMove : undefined}
+              moveArrow={viewMode === 'played' ? currentMove.uci : currentMove.bestMove}
+              arrowKind={viewMode === 'played' ? 'played' : 'best'}
             />
 
             <div className="board-controls">
