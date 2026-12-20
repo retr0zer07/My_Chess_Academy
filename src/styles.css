@@ -612,6 +612,128 @@ h1 em {
 
 .games-panel { padding-bottom: 15px; }
 .games-panel .results-grid { margin-top: 25px; }
+
+.training-plan { padding: 5px 0 30px; }
+.training-hero {
+  display: flex;
+  justify-content: space-between;
+  gap: 30px;
+  align-items: center;
+  padding-bottom: 28px;
+}
+.training-hero .eyebrow { justify-content: flex-start; margin: 0 0 11px; font-size: 9px; }
+.training-hero h2 { max-width: 670px; margin: 0 0 12px; font-size: clamp(30px, 4vw, 48px); letter-spacing: -2px; }
+.training-hero p { max-width: 690px; margin: 0; color: #92a79a; font-size: 13px; line-height: 1.7; }
+.training-hero p strong { color: var(--green); }
+.plan-progress-card {
+  width: 160px;
+  flex: 0 0 160px;
+  padding: 23px 19px;
+  background: #102119;
+  border: 1px solid #334c3e;
+  border-radius: 8px;
+}
+.plan-progress-card strong { display: block; color: var(--green); font-size: 30px; }
+.plan-progress-card > span { display: block; margin: 5px 0 14px; color: #71877a; font-size: 9px; }
+.plan-progress-card > div { height: 5px; overflow: hidden; background: #263d30; border-radius: 5px; }
+.plan-progress-card i { display: block; height: 100%; background: var(--green); transition: width .25s; }
+
+.plan-summary {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin-bottom: 28px;
+  background: #0e1e16;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.plan-summary > div {
+  min-width: 0;
+  padding: 17px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border-right: 1px solid var(--line);
+  text-align: center;
+}
+.plan-summary > div:last-child { border-right: 0; }
+.plan-summary span { color: #71877a; font-size: 8px; text-transform: uppercase; }
+.plan-summary strong { margin-top: 7px; font-size: 13px; }
+
+.plan-timeline { position: relative; display: grid; gap: 13px; }
+.plan-timeline::before {
+  content: '';
+  position: absolute;
+  top: 18px;
+  bottom: 18px;
+  left: 24px;
+  width: 1px;
+  background: #34503e;
+}
+.plan-day {
+  position: relative;
+  margin-left: 51px;
+  padding: 20px;
+  background: #0f2017;
+  border: 1px solid #294134;
+  border-radius: 8px;
+  transition: border-color .2s, opacity .2s;
+}
+.plan-day--done { border-color: #4c7235; background: #10231a; opacity: .72; }
+.plan-day__marker {
+  position: absolute;
+  top: 17px;
+  left: -39px;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  color: #81978a;
+  background: #12251b;
+  border: 1px solid #375342;
+  border-radius: 50%;
+  font-size: 9px;
+}
+.plan-day--done .plan-day__marker { color: var(--ink); background: var(--green); border-color: var(--green); }
+.plan-day__header { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
+.plan-day__header > div:first-child > span {
+  color: var(--green);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.plan-day h3 { margin: 5px 0 0; font-size: 18px; }
+.plan-day__meta { display: flex; align-items: center; gap: 8px; }
+.plan-day__meta span {
+  padding: 4px 6px;
+  color: #b8c8b6;
+  background: #23372b;
+  border-radius: 3px;
+  font-size: 7px;
+  text-transform: uppercase;
+}
+.plan-day__meta strong { color: #7e9387; font-size: 9px; }
+.plan-day > p { margin: 13px 0 15px; color: #8da195; font-size: 11px; line-height: 1.7; }
+.plan-goal {
+  padding: 12px 13px;
+  background: #15291f;
+  border-left: 3px solid var(--green);
+  border-radius: 3px;
+}
+.plan-goal > span { color: #78935d; font-size: 7px; font-weight: 800; letter-spacing: 1px; }
+.plan-goal p { margin: 5px 0 0; color: #b6c5bd; font-size: 10px; }
+.plan-day__actions { margin-top: 14px; display: flex; justify-content: flex-end; gap: 8px; }
+.plan-day__actions button {
+  padding: 8px 11px;
+  color: #aabcb1;
+  background: #172c21;
+  border: 1px solid #324c3d;
+  border-radius: 4px;
+  font-size: 9px;
+}
+.plan-day__actions button:first-child:not(.complete-task) { color: var(--green); }
+.plan-day__actions .complete-task { color: var(--ink); background: var(--green); border-color: var(--green); font-weight: 700; }
+.plan-day--done .complete-task { color: #a7baad; background: #20372a; border-color: #34513e; }
 .severity-dot { width: 7px; height: 7px; background: #a3b39a; border-radius: 50%; }
 .severity-dot--critical { background: #ff786d; }
 .severity-dot--high { background: #ffc56b; }
@@ -1380,6 +1502,16 @@ footer a { white-space: nowrap; }
   .dashboard-topbar > div:first-child, .dashboard-cache { display: none; }
   .dashboard-tabs { justify-content: stretch; }
   .dashboard-tabs button { flex: 1; justify-content: center; padding: 0 8px; }
+  .dashboard-tabs button > span { display: none; }
+  .training-hero { align-items: flex-start; }
+  .plan-progress-card { width: 110px; flex-basis: 110px; padding: 17px 14px; }
+  .plan-summary { grid-template-columns: repeat(2, 1fr); }
+  .plan-summary > div { border-bottom: 1px solid var(--line); }
+  .plan-summary > div:nth-child(2n) { border-right: 0; }
+  .plan-day { margin-left: 42px; padding: 16px; }
+  .plan-day__marker { left: -37px; }
+  .plan-timeline::before { left: 18px; }
+  .plan-day__actions { flex-direction: column; }
   .insights-hero { align-items: flex-start; }
   .insights-score { width: 92px; height: 92px; flex-basis: 92px; border-width: 5px; }
   .insights-score strong { font-size: 23px; }

@@ -4,6 +4,7 @@ import { fetchRecentGames } from './lib/chessCom'
 import { StockfishClient } from './lib/stockfish'
 import GameReview from './components/GameReview'
 import PlayerInsights from './components/PlayerInsights'
+import TrainingPlan from './components/TrainingPlan'
 import {
   clearAnalysisCache,
   countCachedAnalyses,
@@ -35,7 +36,7 @@ const verdictLabels: Record<MoveAssessment['verdict'], string> = {
   blunder: 'Grave',
 }
 
-type DashboardSection = 'summary' | 'patterns' | 'games'
+type DashboardSection = 'summary' | 'patterns' | 'games' | 'plan'
 
 function CrownIcon() {
   return (
@@ -554,6 +555,13 @@ export default function App() {
                   <span>03</span> Partidas
                   <b>{results.length}</b>
                 </button>
+                <button
+                  type="button"
+                  className={dashboardSection === 'plan' ? 'active' : ''}
+                  onClick={() => selectDashboardSection('plan')}
+                >
+                  <span>04</span> Plan semanal
+                </button>
               </nav>
               <div className="cache-summary dashboard-cache">
                 <span>{cacheCount} en caché</span>
@@ -563,13 +571,21 @@ export default function App() {
               </div>
             </div>
 
-            {dashboardSection !== 'games' && (
+            {['summary', 'patterns'].includes(dashboardSection) && (
             <PlayerInsights
               games={results}
               username={username}
               onReview={(analysis, ply) => setReview({ analysis, ply })}
-              section={dashboardSection}
+              section={dashboardSection === 'patterns' ? 'patterns' : 'summary'}
             />
+            )}
+
+            {dashboardSection === 'plan' && (
+              <TrainingPlan
+                games={results}
+                username={username}
+                onReview={(analysis, ply) => setReview({ analysis, ply })}
+              />
             )}
 
             {dashboardSection === 'games' && (

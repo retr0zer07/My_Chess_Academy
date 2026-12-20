@@ -1,8 +1,10 @@
 import type { GameAnalysis } from '../types'
+import type { TrainingTask } from './trainingPlan'
 
 const STORAGE_KEY = 'my-chess-academy:analyses:v3'
 const CACHE_DAYS = 120
 const MAX_ENTRIES = 60
+const PLAN_STORAGE_KEY = 'my-chess-academy:training-plan:v1'
 
 interface StoredAnalysis {
   [id: string]: GameAnalysis
@@ -41,4 +43,32 @@ export function clearAnalysisCache(): void {
 
 export function countCachedAnalyses(): number {
   return Object.keys(loadStore()).length
+}
+
+export function getCompletedPlanTasks(username: string): string[] {
+  const serialized = localStorage.getItem(PLAN_STORAGE_KEY)
+  if (!serialized) return []
+  const store = JSON.parse(serialized) as Record<string, string[]>
+  return Array.isArray(store[username.toLocaleLowerCase()])
+    ? store[username.toLocaleLowerCase()]
+    : []
+}
+
+export function saveCompletedPlanTasks(
+  username: string,
+  completed: Iterable<string>,
+): void {
+  const serialized = localStorage.getItem(PLAN_STORAGE_KEY)
+  const store = serialized
+    ? (JSON.parse(serialized) as Record<string, string[]>)
+    : {}
+  store[username.toLocaleLowerCase()] = [...completed]
+  localStorage.setItem(PLAN_STORAGE_KEY, JSON.stringify(store))
+}
+
+export function taskFromPlan(
+  tasks: TrainingTask[],
+  taskId: string,
+): TrainingTask | undefined {
+  return tasks.find((task) => task.id === taskId)
 }
