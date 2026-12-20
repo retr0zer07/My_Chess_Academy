@@ -5,6 +5,7 @@ import { StockfishClient } from './lib/stockfish'
 import GameReview from './components/GameReview'
 import PlayerInsights from './components/PlayerInsights'
 import TrainingPlan from './components/TrainingPlan'
+import PlayBoard from './components/PlayBoard'
 import {
   clearAnalysisCache,
   countCachedAnalyses,
@@ -37,6 +38,7 @@ const verdictLabels: Record<MoveAssessment['verdict'], string> = {
 }
 
 type DashboardSection = 'summary' | 'patterns' | 'games' | 'plan'
+type AppMode = 'analysis' | 'play'
 
 function CrownIcon() {
   return (
@@ -259,6 +261,7 @@ export default function App() {
   const [cacheCount, setCacheCount] = useState(getInitialCacheCount)
   const [review, setReview] = useState<{ analysis: GameAnalysis; ply?: number } | null>(null)
   const [dashboardSection, setDashboardSection] = useState<DashboardSection>('summary')
+  const [appMode, setAppMode] = useState<AppMode>('analysis')
   const abortRef = useRef<AbortController | null>(null)
 
   useEffect(() => () => abortRef.current?.abort(), [])
@@ -415,6 +418,22 @@ export default function App() {
           <span className="brand-mark"><CrownIcon /></span>
           <span>My Chess <b>Academy</b></span>
         </a>
+        <nav className="main-nav" aria-label="Secciones principales">
+          <button
+            type="button"
+            className={appMode === 'analysis' ? 'active' : ''}
+            onClick={() => setAppMode('analysis')}
+          >
+            Analizar
+          </button>
+          <button
+            type="button"
+            className={appMode === 'play' ? 'active' : ''}
+            onClick={() => setAppMode('play')}
+          >
+            Jugar
+          </button>
+        </nav>
         <div className="header-meta">
           <span className="status-dot" />
           Motor local · Stockfish 19
@@ -422,6 +441,10 @@ export default function App() {
       </header>
 
       <main>
+        {appMode === 'play' ? (
+          <PlayBoard />
+        ) : (
+          <>
         <section className="hero">
           <div className="eyebrow"><span /> ENTRENAMIENTO INTELIGENTE</div>
           <h1>Descubre dónde<br /><em>ganar tu próxima partida.</em></h1>
@@ -629,6 +652,8 @@ export default function App() {
             <p>Identifica errores concretos y reutiliza el análisis guardado localmente.</p>
           </div>
         </section>
+          </>
+        )}
       </main>
 
       <footer>
