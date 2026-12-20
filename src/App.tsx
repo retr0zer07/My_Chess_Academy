@@ -6,6 +6,7 @@ import GameReview from './components/GameReview'
 import PlayerInsights from './components/PlayerInsights'
 import TrainingPlan from './components/TrainingPlan'
 import PlayBoard from './components/PlayBoard'
+import TrainingSession from './components/TrainingSession'
 import {
   clearAnalysisCache,
   countCachedAnalyses,
@@ -38,7 +39,7 @@ const verdictLabels: Record<MoveAssessment['verdict'], string> = {
 }
 
 type DashboardSection = 'summary' | 'patterns' | 'games' | 'plan'
-type AppMode = 'analysis' | 'play'
+type AppMode = 'analysis' | 'play' | 'training'
 type Theme = 'light' | 'dark'
 
 function getInitialTheme(): Theme {
@@ -454,6 +455,13 @@ export default function App() {
           >
             Jugar
           </button>
+          <button
+            type="button"
+            className={appMode === 'training' ? 'active' : ''}
+            onClick={() => setAppMode('training')}
+          >
+            Entrenar
+          </button>
         </nav>
         <div className="header-meta">
           <span className="status-dot" />
@@ -476,6 +484,18 @@ export default function App() {
       <main>
         {appMode === 'play' ? (
           <PlayBoard />
+        ) : appMode === 'training' ? (
+          results.length > 0 ? (
+            <TrainingSession games={results} username={username} />
+          ) : (
+            <section className="training-empty training-empty--intro">
+              <span className="training-empty__icon">♞</span>
+              <span className="eyebrow">ENTRENAMIENTO PERSONALIZADO</span>
+              <h2>Primero necesitamos tus partidas.</h2>
+              <p>Analiza al menos un usuario para crear ejercicios desde posiciones reales y sus errores.</p>
+              <button type="button" onClick={() => setAppMode('analysis')}>Ir a Analizar →</button>
+            </section>
+          )
         ) : (
           <>
         <section className="hero">

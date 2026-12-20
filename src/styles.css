@@ -864,6 +864,121 @@ h1 em {
 }
 
 .training-plan { padding: 5px 0 30px; }
+.training-session { padding: 62px 0 80px; }
+.training-session__intro, .training-empty {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 30px;
+}
+.training-session__intro .eyebrow { justify-content: flex-start; margin: 0 0 11px; }
+.training-session__intro h2, .training-empty h2 {
+  margin: 0 0 10px;
+  color: #eee7d6;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: clamp(30px, 4vw, 48px);
+}
+.training-session__intro p { margin: 0; color: #95a69b; font-size: 12px; }
+.exercise-counter {
+  width: 100px;
+  height: 100px;
+  flex: 0 0 100px;
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  border: 5px solid #c2a968;
+  border-right-color: #35493a;
+  border-radius: 50%;
+  padding-top: 28px;
+}
+.exercise-counter strong { font-size: 27px; }
+.exercise-counter span { color: #7d9184; font-size: 12px; }
+.exercise-layout {
+  margin-top: 34px;
+  display: grid;
+  grid-template-columns: minmax(420px, 650px) minmax(280px, 390px);
+  justify-content: center;
+  align-items: start;
+  gap: 30px;
+}
+.exercise-turn {
+  min-height: 52px;
+  padding: 10px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  background: #172a20;
+  border: 1px solid #3f5445;
+  border-radius: 5px 5px 0 0;
+}
+.exercise-turn span { color: #c7b271; font-size: 9px; }
+.exercise-turn strong { color: #dce2d7; font-size: 11px; }
+.training-board {
+  width: 100%;
+  aspect-ratio: 1;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  overflow: hidden;
+  border: 4px solid #5a4432;
+  border-radius: 0 0 3px 3px;
+}
+.training-square {
+  position: relative;
+  min-width: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: 0;
+}
+.training-square--legal { box-shadow: inset 0 0 0 2px rgba(199, 173, 103, .7); }
+.exercise-sidebar { display: grid; gap: 12px; }
+.exercise-task, .exercise-hint, .exercise-feedback, .exercise-solution, .exercise-learning {
+  padding: 18px;
+  background: #172a20;
+  border: 1px solid #405345;
+  border-radius: 5px;
+}
+.exercise-task > span, .exercise-solution > span, .exercise-learning > span {
+  color: #c7ad67;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+.exercise-task h3 { margin: 8px 0; color: #ebe5d5; font-family: 'Playfair Display', Georgia, serif; font-size: 24px; }
+.exercise-task p, .exercise-solution p, .exercise-learning p { margin: 0; color: #8fa397; font-size: 11px; line-height: 1.7; }
+.hint-button, .next-exercise, .training-empty button {
+  min-height: 43px;
+  color: #172119;
+  background: #c7ad67;
+  border: 1px solid #dbc88a;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+}
+.hint-button:disabled { color: #76877c; background: #273b30; border-color: #3c5545; }
+.exercise-hint { margin: 0; color: #d0c18a; border-color: #6e6948; line-height: 1.65; font-size: 10px; }
+.exercise-feedback strong { color: #d8bf77; font-size: 13px; }
+.exercise-feedback p { margin: 6px 0 0; color: #9fb0a5; font-size: 10px; line-height: 1.6; }
+.exercise-feedback span { display: block; margin-top: 8px; color: #75897d; font-size: 8px; }
+.exercise-feedback--correct { border-color: #607d4e; background: #1b3123; }
+.exercise-feedback--correct strong { color: #bcd18a; }
+.exercise-feedback--retry { border-color: #6c5740; }
+.exercise-solution strong { display: block; margin: 8px 0 12px; color: #d1bc78; font-size: 29px; }
+.exercise-learning span { color: #9cae7c; }
+.next-exercise { margin-top: 4px; }
+.training-empty {
+  min-height: 65vh;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+}
+.training-empty__icon { color: #c3aa69; font-size: 54px; }
+.training-empty .eyebrow { margin: 14px 0 0; }
+.training-empty p { max-width: 560px; margin: 0; color: #93a297; font-size: 13px; line-height: 1.75; }
+.training-empty button { margin-top: 22px; padding: 0 22px; }
 .training-hero {
   display: flex;
   justify-content: space-between;
@@ -1827,6 +1942,10 @@ footer a { white-space: nowrap; }
   .play-section { padding-top: 42px; }
   .play-intro { grid-template-columns: 1fr; gap: 28px; }
   .play-layout { grid-template-columns: 1fr; }
+  .training-session { padding-top: 42px; }
+  .training-session__intro { align-items: flex-start; }
+  .exercise-counter { width: 70px; height: 70px; flex-basis: 70px; padding-top: 16px; border-width: 4px; }
+  .exercise-layout { grid-template-columns: 1fr; }
   .play-options { padding: 15px; }
   .plan-progress-card { width: 110px; flex-basis: 110px; padding: 17px 14px; }
   .plan-summary { grid-template-columns: repeat(2, 1fr); }
@@ -2279,6 +2398,22 @@ h1 em { color: #d4c18b; }
 
 :root[data-theme='light'] .plan-summary strong,
 :root[data-theme='light'] .plan-goal p { color: #3e493c; }
+:root[data-theme='light'] .training-session__intro h2,
+:root[data-theme='light'] .training-empty h2,
+:root[data-theme='light'] .exercise-task h3 { color: #354034; }
+:root[data-theme='light'] .training-session__intro p,
+:root[data-theme='light'] .training-empty p,
+:root[data-theme='light'] .exercise-task p,
+:root[data-theme='light'] .exercise-feedback p,
+:root[data-theme='light'] .exercise-solution p,
+:root[data-theme='light'] .exercise-learning p { color: #687267; }
+:root[data-theme='light'] .exercise-turn,
+:root[data-theme='light'] .exercise-task,
+:root[data-theme='light'] .exercise-hint,
+:root[data-theme='light'] .exercise-feedback,
+:root[data-theme='light'] .exercise-solution,
+:root[data-theme='light'] .exercise-learning { color: #3e473d; background: #f6f1e6; border-color: #c6baa0; }
+:root[data-theme='light'] .exercise-turn strong { color: #465046; }
 :root[data-theme='light'] .plan-goal { background: #e8e7d7; border-left-color: #8e7b43; }
 :root[data-theme='light'] .plan-day__actions button { color: #596554; background: #e6e0cf; border-color: #bbb198; }
 :root[data-theme='light'] .plan-day__actions .complete-task { color: #fff8e7; background: #627853; border-color: #7e8d6e; }

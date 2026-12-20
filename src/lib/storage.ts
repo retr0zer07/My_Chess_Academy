@@ -1,10 +1,12 @@
 import type { GameAnalysis } from '../types'
 import type { TrainingTask } from './trainingPlan'
+import type { TrainingProgress } from './training'
 
 const STORAGE_KEY = 'my-chess-academy:analyses:v7'
 const CACHE_DAYS = 120
 const MAX_ENTRIES = 60
 const PLAN_STORAGE_KEY = 'my-chess-academy:training-plan:v1'
+const TRAINING_PROGRESS_KEY = 'my-chess-academy:training-progress:v1'
 
 interface StoredAnalysis {
   [id: string]: GameAnalysis
@@ -71,4 +73,17 @@ export function taskFromPlan(
   taskId: string,
 ): TrainingTask | undefined {
   return tasks.find((task) => task.id === taskId)
+}
+
+export function getTrainingProgress(): TrainingProgress {
+  const serialized = localStorage.getItem(TRAINING_PROGRESS_KEY)
+  if (!serialized) return {}
+  const parsed: unknown = JSON.parse(serialized)
+  return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+    ? (parsed as TrainingProgress)
+    : {}
+}
+
+export function saveTrainingProgress(progress: TrainingProgress): void {
+  localStorage.setItem(TRAINING_PROGRESS_KEY, JSON.stringify(progress))
 }
