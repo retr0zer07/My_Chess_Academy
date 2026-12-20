@@ -47,15 +47,17 @@ function ChessBoard({
   orientation,
   playedMove,
   bestMove,
-  moveArrow,
-  arrowKind,
+  playedVerdict,
+  showPlayedArrow,
+  showBestArrow,
 }: {
   fen: string
   orientation: 'white' | 'black'
   playedMove?: string
   bestMove?: string
-  moveArrow?: string
-  arrowKind?: 'played' | 'best'
+  playedVerdict?: MoveAssessment['verdict']
+  showPlayedArrow?: boolean
+  showBestArrow?: boolean
 }) {
   const chess = useMemo(() => new Chess(fen), [fen])
   const rows = chess.board()
@@ -65,8 +67,19 @@ function ChessBoard({
   const ranks = orientation === 'white' ? ['8', '7', '6', '5', '4', '3', '2', '1'] : ['1', '2', '3', '4', '5', '6', '7', '8']
   const bestSquares = [bestMove?.slice(0, 2), bestMove?.slice(2, 4)]
   const playedSquares = [playedMove?.slice(0, 2), playedMove?.slice(2, 4)]
-  const fromSquare = moveArrow?.slice(0, 2)
-  const toSquare = moveArrow?.slice(2, 4)
+  const playedFrom = playedMove?.slice(0, 2)
+  const playedTo = playedMove?.slice(2, 4)
+  const bestFrom = bestMove?.slice(0, 2)
+  const bestTo = bestMove?.slice(2, 4)
+  const sameMove = playedMove?.slice(0, 4) === bestMove?.slice(0, 4)
+  const playedKind =
+    playedVerdict === 'blunder'
+      ? 'grave'
+      : playedVerdict === 'mistake'
+        ? 'error'
+        : sameMove
+          ? 'correct'
+          : 'played'
 
   function squareCenter(square?: string): { x: number; y: number } | undefined {
     if (!square || !/^[a-h][1-8]$/.test(square)) return undefined
@@ -76,8 +89,14 @@ function ChessBoard({
     return { x: fileIndex + 0.5, y: rankIndex + 0.5 }
   }
 
-  const from = squareCenter(fromSquare)
-  const to = squareCenter(toSquare)
+  const arrows = [
+    showPlayedArrow && playedMove
+      ? { from: squareCenter(playedFrom), to: squareCenter(playedTo), kind: playedKind, id: 'played' }
+      : undefined,
+    showBestArrow && bestMove && !sameMove
+      ? { from: squareCenter(bestFrom), to: squareCenter(bestTo), kind: 'best', id: 'best' }
+      : undefined,
+  ].filter((arrow): arrow is NonNullable<typeof arrow> => Boolean(arrow?.from && arrow?.to))
 
   return (
     <div className="chessboard" aria-label={`Tablero de ajedrez, orientación de ${orientation}`}>
@@ -91,10 +110,12 @@ function ChessBoard({
           const classNames = [
             'board-square',
             isLight ? 'board-square--light' : 'board-square--dark',
-            playedSquares.includes(square) ? 'board-square--played' : '',
+            playedSquares.includes(square) ? `board-square--played-${playedKind}` : '',
             bestSquares.includes(square) ? 'board-square--best' : '',
-            fromSquare === square ? `board-square--from board-square--from-${arrowKind}` : '',
-            toSquare === square ? `board-square--to board-square--to-${arrowKind}` : '',
+            showPlayedArrow && playedFrom === square ? `board-square--from board-square--from-${playedKind}` : '',
+            showPlayedArrow && playedTo === square ? `board-square--to board-square--to-${playedKind}` : '',
+            showBestArrow && bestFrom === square && !sameMove ? 'board-square--best-from' : '',
+            showBestArrow && bestTo === square && !sameMove ? 'board-square--best-to' : '',
           ].filter(Boolean).join(' ')
 
           return (
@@ -107,27 +128,29 @@ function ChessBoard({
                 </span>
               )}
               {bestSquares[1] === square && <span className="best-marker">Mejor</span>}
-              {fromSquare === square && <span className="move-square-label">desde</span>}
-              {toSquare === square && <span className="move-square-label">hasta</span>}
             </div>
           )
         }),
       )}
-      {from && to && (
-        <svg className={`move-arrow move-arrow--${arrowKind}`} viewBox="0 0 8 8" aria-hidden="true">
-          <defs>
-            <marker id={`arrow-${arrowKind}`} markerWidth="4" markerHeight="4" refX="3.2" refY="2" orient="auto">
-              <path d="M0,0 L4,2 L0,4 Z" />
-            </marker>
-          </defs>
-          <line
-            x1={from.x}
-            y1={from.y}
-            x2={to.x}
-            y2={to.y}
-            markerEnd={`url(#arrow-${arrowKind})`}
-          />
-          <circle cx={from.x} cy={from.y} r=".11" />
+      {arrows.length > 0 && (
+        <svg className="move-arrows" viewBox="0 0 8 8" aria-hidden="true">
+          {arrows.map((arrow) => (
+            <g className={`move-arrow move-arrow--${arrow.kind}`} key={arrow.id}>
+              <defs>
+                <marker id={`arrow-${arrow.id}`} markerWidth="3" markerHeight="3" refX="2.5" refY="1.5" orient="auto" markerUnits="strokeWidth">
+                  <path d="M0,0 L3,1.5 L0,3 Z" />
+                </marker>
+              </defs>
+              <line
+                x1={arrow.from!.x}
+                y1={arrow.from!.y}
+                x2={arrow.to!.x}
+                y2={arrow.to!.y}
+                markerEnd={`url(#arrow-${arrow.id})`}
+              />
+              <circle cx={arrow.from!.x} cy={arrow.from!.y} r=".055" />
+            </g>
+          ))}
         </svg>
       )}
     </div>
@@ -153,7 +176,7 @@ export default function GameReview({
       : analysis.moves.findIndex((move) => errors.some((error) => error.ply === move.ply)),
   )
   const [moveIndex, setMoveIndex] = useState(firstIndex)
-  const [viewMode, setViewMode] = useState<'before' | 'played' | 'best'>('played')
+  const [viewMode, setViewMode] = useState<'before' | 'played' | 'best'>('before')
   const [orientation, setOrientation] = useState<'white' | 'black'>(playerColor)
   const moveListRef = useRef<HTMLElement>(null)
   const currentMove = analysis.moves[moveIndex]
@@ -195,11 +218,11 @@ export default function GameReview({
       if (event.key === 'Escape') onClose()
       if (event.key === 'ArrowLeft') {
         setMoveIndex((index) => Math.max(0, index - 1))
-        setViewMode('played')
+        setViewMode('before')
       }
       if (event.key === 'ArrowRight') {
         setMoveIndex((index) => Math.min(analysis.moves.length - 1, index + 1))
-        setViewMode('played')
+        setViewMode('before')
       }
     }
     document.addEventListener('keydown', onKeyDown)
@@ -220,7 +243,7 @@ export default function GameReview({
 
   function selectMove(index: number) {
     setMoveIndex(index)
-    setViewMode('played')
+    setViewMode('before')
   }
 
   const moveRows = Array.from(
@@ -323,18 +346,20 @@ export default function GameReview({
                 </span>
               </div>
               <div className="board-legend">
-                <span><i className="legend-from" /> Desde</span>
-                <span><i className="legend-to" /> Hasta</span>
+                <span><i className="legend-correct" /> Mejor</span>
+                <span><i className="legend-played" /> Realizada</span>
+                <span><i className="legend-error" /> Grave</span>
               </div>
             </div>
 
             <ChessBoard
               fen={displayedFen}
               orientation={orientation}
-              playedMove={viewMode === 'played' ? currentMove.uci : viewMode === 'best' ? currentMove.bestMove : undefined}
-              bestMove={viewMode === 'before' ? currentMove.bestMove : undefined}
-              moveArrow={viewMode === 'played' ? currentMove.uci : currentMove.bestMove}
-              arrowKind={viewMode === 'played' ? 'played' : 'best'}
+              playedMove={currentMove.uci}
+              bestMove={currentMove.bestMove}
+              playedVerdict={currentMove.verdict}
+              showPlayedArrow={viewMode !== 'best'}
+              showBestArrow={viewMode !== 'played'}
             />
 
             <div className="board-controls">
