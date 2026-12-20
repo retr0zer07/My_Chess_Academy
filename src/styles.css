@@ -865,6 +865,101 @@ h1 em {
 
 .training-plan { padding: 5px 0 30px; }
 .training-session { padding: 62px 0 80px; }
+.progress-dashboard, .progress-empty { padding: 62px 0 80px; }
+.progress-hero {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 30px;
+}
+.progress-hero .eyebrow { justify-content: flex-start; margin: 0 0 11px; font-size: 9px; }
+.progress-hero h2 {
+  max-width: 720px;
+  margin: 0 0 12px;
+  color: #eee7d6;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: clamp(30px, 4vw, 47px);
+}
+.progress-hero p { max-width: 720px; margin: 0; color: #96a69b; font-size: 12px; line-height: 1.7; }
+.progress-current-score {
+  width: 126px;
+  height: 126px;
+  flex: 0 0 126px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  border: 6px solid #c5ad69;
+  border-right-color: #35493a;
+  border-radius: 50%;
+}
+.progress-current-score strong { font-size: 28px; }
+.progress-current-score span { margin-top: 3px; color: #829286; font-size: 8px; }
+.progress-deltas {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 30px 0 18px;
+  background: #172a20;
+  border: 1px solid #405345;
+  border-radius: 5px;
+}
+.progress-deltas > div {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border-right: 1px solid #374b3e;
+}
+.progress-deltas > div:last-child { border-right: 0; }
+.progress-deltas span { color: #7a9082; font-size: 8px; text-transform: uppercase; }
+.progress-deltas strong { margin-top: 6px; font-size: 18px; }
+.progress-deltas .positive strong { color: #b8cf84; }
+.progress-deltas .negative strong { color: #d98b7f; }
+.progress-grid { display: grid; grid-template-columns: 1.5fr 1fr; gap: 18px; }
+.trend-card, .progress-split, .progress-timeline {
+  padding: 22px;
+  background: #172a20;
+  border: 1px solid #405345;
+  border-radius: 5px;
+}
+.accuracy-chart { height: 235px; position: relative; }
+.accuracy-chart svg { width: 100%; height: 205px; overflow: visible; border-bottom: 1px solid #354b3e; }
+.accuracy-chart__labels { display: flex; justify-content: space-between; color: #70857a; font-size: 8px; }
+.result-ring { height: 9px; overflow: hidden; background: #33483a; border-radius: 9px; }
+.result-ring span { display: block; height: 100%; background: linear-gradient(90deg, #6f8b59, #c7ad67); }
+.result-counts { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 20px; }
+.result-counts > div { display: flex; flex-direction: column; align-items: center; border-right: 1px solid #38503f; }
+.result-counts > div:last-child { border-right: 0; }
+.result-counts strong { font-size: 22px; }
+.result-counts span { margin-top: 4px; color: #7b9184; font-size: 8px; }
+.session-facts { margin-top: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.session-facts span { padding: 10px; color: #809589; background: #1e3427; border-radius: 3px; font-size: 8px; }
+.session-facts b { color: #d7ddce; font-size: 10px; }
+.progress-timeline { margin-top: 18px; }
+.progress-session {
+  min-height: 66px;
+  display: grid;
+  grid-template-columns: 14px 1fr repeat(3, 78px);
+  gap: 13px;
+  align-items: center;
+  border-top: 1px solid #354b3c;
+}
+.progress-session__dot { width: 7px; height: 7px; background: #c5ad69; border-radius: 50%; box-shadow: 0 0 0 4px rgba(199, 173, 103, .1); }
+.progress-session > div { display: flex; flex-direction: column; }
+.progress-session > div > strong { color: #d8dfd5; font-size: 11px; }
+.progress-session > div > span { margin-top: 4px; color: #72877a; font-size: 8px; }
+.progress-session__metric { align-items: center; padding-left: 10px; border-left: 1px solid #354b3c; }
+.progress-empty {
+  min-height: 60vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.progress-empty > span { color: #c7ad67; font-size: 48px; }
+.progress-empty h2 { font-family: 'Playfair Display', Georgia, serif; font-size: 32px; }
+.progress-empty p { color: #8fa397; font-size: 12px; }
 .training-session__intro, .training-empty {
   display: flex;
   justify-content: space-between;
@@ -1943,6 +2038,13 @@ footer a { white-space: nowrap; }
   .play-intro { grid-template-columns: 1fr; gap: 28px; }
   .play-layout { grid-template-columns: 1fr; }
   .training-session { padding-top: 42px; }
+  .progress-dashboard { padding-top: 42px; }
+  .progress-hero { align-items: flex-start; }
+  .progress-current-score { width: 85px; height: 85px; flex-basis: 85px; border-width: 4px; }
+  .progress-current-score strong { font-size: 21px; }
+  .progress-deltas, .progress-grid { grid-template-columns: 1fr 1fr; }
+  .progress-grid { grid-template-columns: 1fr; }
+  .progress-session { grid-template-columns: 12px 1fr repeat(3, 55px); gap: 6px; }
   .training-session__intro { align-items: flex-start; }
   .exercise-counter { width: 70px; height: 70px; flex-basis: 70px; padding-top: 16px; border-width: 4px; }
   .exercise-layout { grid-template-columns: 1fr; }
@@ -2401,6 +2503,20 @@ h1 em { color: #d4c18b; }
 :root[data-theme='light'] .training-session__intro h2,
 :root[data-theme='light'] .training-empty h2,
 :root[data-theme='light'] .exercise-task h3 { color: #354034; }
+:root[data-theme='light'] .progress-hero h2,
+:root[data-theme='light'] .progress-empty h2 { color: #354034; }
+:root[data-theme='light'] .progress-hero p,
+:root[data-theme='light'] .progress-empty p { color: #687267; }
+:root[data-theme='light'] .progress-deltas,
+:root[data-theme='light'] .trend-card,
+:root[data-theme='light'] .progress-split,
+:root[data-theme='light'] .progress-timeline { color: #3e473d; background: #f6f1e6; border-color: #c6baa0; }
+:root[data-theme='light'] .progress-deltas > div,
+:root[data-theme='light'] .result-counts > div,
+:root[data-theme='light'] .progress-session,
+:root[data-theme='light'] .progress-session__metric { border-color: #d2c6ad; }
+:root[data-theme='light'] .session-facts span { color: #687267; background: #e9e1d1; }
+:root[data-theme='light'] .progress-session > div > strong { color: #3f493e; }
 :root[data-theme='light'] .training-session__intro p,
 :root[data-theme='light'] .training-empty p,
 :root[data-theme='light'] .exercise-task p,

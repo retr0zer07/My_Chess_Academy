@@ -1,12 +1,14 @@
 import type { GameAnalysis } from '../types'
 import type { TrainingTask } from './trainingPlan'
 import type { TrainingProgress } from './training'
+import type { AnalysisSnapshot } from './progress'
 
 const STORAGE_KEY = 'my-chess-academy:analyses:v7'
 const CACHE_DAYS = 120
 const MAX_ENTRIES = 60
 const PLAN_STORAGE_KEY = 'my-chess-academy:training-plan:v1'
 const TRAINING_PROGRESS_KEY = 'my-chess-academy:training-progress:v1'
+const PROGRESS_STORAGE_KEY = 'my-chess-academy:progress:v1'
 
 interface StoredAnalysis {
   [id: string]: GameAnalysis
@@ -86,4 +88,22 @@ export function getTrainingProgress(): TrainingProgress {
 
 export function saveTrainingProgress(progress: TrainingProgress): void {
   localStorage.setItem(TRAINING_PROGRESS_KEY, JSON.stringify(progress))
+}
+
+export function getProgressSnapshots(): AnalysisSnapshot[] {
+  const serialized = localStorage.getItem(PROGRESS_STORAGE_KEY)
+  if (!serialized) return []
+  const parsed: unknown = JSON.parse(serialized)
+  return Array.isArray(parsed) ? (parsed as AnalysisSnapshot[]) : []
+}
+
+export function saveProgressSnapshot(snapshot: AnalysisSnapshot): void {
+  const snapshots = getProgressSnapshots()
+  const existing = snapshots.findIndex((entry) => entry.id === snapshot.id)
+  if (existing >= 0) snapshots[existing] = { ...snapshot, analyzedAt: snapshots[existing].analyzedAt }
+  else snapshots.push(snapshot)
+  localStorage.setItem(
+    PROGRESS_STORAGE_KEY,
+    JSON.stringify(snapshots.sort((left, right) => left.analyzedAt - right.analyzedAt).slice(-30)),
+  )
 }

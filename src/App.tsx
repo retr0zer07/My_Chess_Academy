@@ -1,17 +1,20 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { analyzeGame, analysisIdForGame } from './lib/analyze'
 import { fetchRecentGames } from './lib/chessCom'
+import { createSnapshot } from './lib/progress'
 import { StockfishClient } from './lib/stockfish'
 import GameReview from './components/GameReview'
 import PlayerInsights from './components/PlayerInsights'
 import TrainingPlan from './components/TrainingPlan'
 import PlayBoard from './components/PlayBoard'
 import TrainingSession from './components/TrainingSession'
+import ProgressDashboard from './components/ProgressDashboard'
 import {
   clearAnalysisCache,
   countCachedAnalyses,
   getCachedAnalysis,
   saveAnalysis,
+  saveProgressSnapshot,
 } from './lib/storage'
 import type {
   AnalysisProgress,
@@ -39,7 +42,7 @@ const verdictLabels: Record<MoveAssessment['verdict'], string> = {
 }
 
 type DashboardSection = 'summary' | 'patterns' | 'games' | 'plan'
-type AppMode = 'analysis' | 'play' | 'training'
+type AppMode = 'analysis' | 'play' | 'training' | 'progress'
 type Theme = 'light' | 'dark'
 
 function getInitialTheme(): Theme {
@@ -275,6 +278,7 @@ export default function App() {
   const [dashboardSection, setDashboardSection] = useState<DashboardSection>('summary')
   const [appMode, setAppMode] = useState<AppMode>('analysis')
   const [theme, setTheme] = useState<Theme>(getInitialTheme)
+  const [progressRefresh, setProgressRefresh] = useState(0)
   const abortRef = useRef<AbortController | null>(null)
 
   useEffect(() => () => abortRef.current?.abort(), [])
@@ -396,6 +400,12 @@ export default function App() {
 
       setCacheCount(getInitialCacheCount())
       setProgress((current) => ({ ...current, phase: 'complete' }))
+      try {
+        saveProgressSnapshot(createSnapshot(username, newResults))
+        setProgressRefresh((value) => value + 1)
+      } catch {
+        setNotice('El análisis terminó, pero el navegador no pudo guardar su punto de progreso.')
+      }
       requestAnimationFrame(() =>
         document.getElementById('analysis-dashboard')?.scrollIntoView({
           behavior: 'smooth',
@@ -462,6 +472,13 @@ export default function App() {
           >
             Entrenar
           </button>
+          <button
+            type="button"
+            className={appMode === 'progress' ? 'active' : ''}
+            onClick={() => setAppMode('progress')}
+          >
+            Progreso
+          </button>
         </nav>
         <div className="header-meta">
           <span className="status-dot" />
@@ -496,6 +513,8 @@ export default function App() {
               <button type="button" onClick={() => setAppMode('analysis')}>Ir a Analizar →</button>
             </section>
           )
+        ) : appMode === 'progress' ? (
+          <ProgressDashboard username={username || results[0]?.white.username || 'hikaru'} refreshKey={progressRefresh} />
         ) : (
           <>
         <section className="hero">
