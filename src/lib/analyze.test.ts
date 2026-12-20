@@ -1,0 +1,32 @@
+import { Chess } from 'chess.js'
+import { describe, expect, it } from 'vitest'
+import { assessMove, verdictForLoss } from './analyze'
+
+describe('move assessment', () => {
+  it.each([
+    [0, 'excellent'],
+    [49, 'good'],
+    [50, 'inaccuracy'],
+    [100, 'mistake'],
+    [250, 'blunder'],
+  ] as const)('classifies a loss of %i centipawns as %s', (loss, verdict) => {
+    expect(verdictForLoss(loss)).toBe(verdict)
+  })
+
+  it('measures loss from the mover perspective', () => {
+    const chess = new Chess()
+    const move = chess.move({ from: 'e2', to: 'e4' })
+
+    const assessment = assessMove({
+      index: 0,
+      move: chess.history({ verbose: true })[0] ?? move,
+      best: { score: 35, bestMove: 'e2e4', depth: 9, pv: 'e2e4' },
+      after: { score: 5, bestMove: 'c7c5', depth: 9, pv: 'c7c5' },
+    })
+
+    expect(assessment.color).toBe('white')
+    expect(assessment.evaluationAfter).toBe(-5)
+    expect(assessment.centipawnLoss).toBe(40)
+    expect(assessment.verdict).toBe('good')
+  })
+})

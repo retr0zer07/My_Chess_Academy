@@ -1,0 +1,501 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { analyzeGame, analysisIdForGame } from './lib/analyze'
+import { fetchRecentGames } from './lib/chessCom'
+import { StockfishClient } from './lib/stockfish'
+import {
+  clearAnalysisCache,
+  countCachedAnalyses,
+  getCachedAnalysis,
+  saveAnalysis,
+} from './lib/storage'
+import type {
+  AnalysisProgress,
+  GameAnalysis,
+  MoveAssessment,
+  PlayerSummary,
+} from './types'
+
+const INITIAL_PROGRESS: AnalysisProgress = {
+  completedGames: 0,
+  totalGames: 0,
+  currentGame: 0,
+  currentPosition: 0,
+  totalPositions: 0,
+  opponent: '',
+  phase: 'loading',
+}
+
+const verdictLabels: Record<MoveAssessment['verdict'], string> = {
+  excellent: 'Excelente',
+  good: 'Buena',
+  inaccuracy: 'Imprecisión',
+  mistake: 'Error',
+  blunder: 'Grave',
+}
+
+function CrownIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="m3 7 4.5 4L12 4l4.5 7L21 7l-2 12H5L3 7Z" />
+      <path d="M6 22h12" />
+    </svg>
+  )
+}
+
+function SearchIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="10.5" cy="10.5" r="6.5" />
+      <path d="m16 16 5 5" />
+    </svg>
+  )
+}
+
+function formatDate(timestamp: number): string {
+  return new Intl.DateTimeFormat('es', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  }).format(new Date(timestamp * 1000))
+}
+
+function formatTimeControl(timeClass: string, control: string): string {
+  const normalized = timeClass.replace('_', ' ')
+  if (!control) return normalized
+  const base = control.split('+')[0]
+  const seconds = Number(base)
+  if (!Number.isNaN(seconds)) {
+    const minutes = Math.round(seconds / 60)
+    return `${minutes} min · ${normalized}`
+  }
+  return `${control} · ${normalized}`
+}
+
+function playerFor(
+  analysis: GameAnalysis,
+  username: string,
+): PlayerSummary {
+  const normalized = username.toLocaleLowerCase()
+  return analysis.white.username.toLocaleLowerCase() === normalized
+    ? analysis.white
+    : analysis.black
+}
+
+function resultTone(result: string): string {
+  if (result === 'win') return 'Victoria'
+  if (['agreed', 'repetition', 'stalemate', 'insufficient', '50move'].includes(result)) {
+    return 'Tablas'
+  }
+  return 'Derrota'
+}
+
+function ResultCard({
+  analysis,
+  username,
+}: {
+  analysis: GameAnalysis
+  username: string
+}) {
+  const player = playerFor(analysis, username)
+  const playerColor =
+    analysis.white.username.toLocaleLowerCase() === username.toLocaleLowerCase()
+      ? 'white'
+      : 'black'
+  const reviewedMoves = analysis.moves
+    .filter(
+      (move) =>
+        move.color === playerColor &&
+        ['inaccuracy', 'mistake', 'blunder'].includes(move.verdict),
+    )
+    .sort((left, right) => right.centipawnLoss - left.centipawnLoss)
+    .slice(0, 5)
+
+  return (
+    <article className="result-card">
+      <div className="result-card__top">
+        <div>
+          <span className={`result-badge result-badge--${player.result}`}>
+            {resultTone(player.result)}
+          </span>
+          <h3>
+            {analysis.white.username} <span>vs</span> {analysis.black.username}
+          </h3>
+          <p>
+            {formatDate(analysis.endTime)} ·{' '}
+            {formatTimeControl(analysis.timeClass, analysis.timeControl)}
+          </p>
+        </div>
+        <a
+          className="external-link"
+          href={analysis.gameUrl}
+          target="_blank"
+          rel="noreferrer"
+          aria-label="Ver partida en Chess.com"
+        >
+          ↗
+        </a>
+      </div>
+
+      <div className="score-row">
+        <div className="accuracy">
+          <span>{player.accuracy}%</span>
+          <small>Precisión</small>
+        </div>
+        <div className="metric-grid">
+          <div>
+            <strong>{player.averageCentipawnLoss}</strong>
+            <span>Pérdida media</span>
+          </div>
+          <div>
+            <strong className="metric--blunder">{player.blunders}</strong>
+            <span>Graves</span>
+          </div>
+          <div>
+            <strong className="metric--mistake">{player.mistakes}</strong>
+            <span>Errores</span>
+          </div>
+        </div>
+      </div>
+
+      <details className="move-details">
+        <summary>
+          Revisar momentos clave
+          <span>{reviewedMoves.length || 'Sin errores destacados'}</span>
+        </summary>
+        {reviewedMoves.length > 0 ? (
+          <ol className="moves-list">
+            {reviewedMoves.map((move) => (
+              <li key={move.ply}>
+                <div>
+                  <strong>
+                    {move.moveNumber}
+                    {move.color === 'black' ? '…' : '.'} {move.san}
+                  </strong>
+                  <span className={`verdict verdict--${move.verdict}`}>
+                    {verdictLabels[move.verdict]}
+                  </span>
+                </div>
+                <p>
+                  Mejoría sugerida: <code>{move.bestMove}</code> · pérdida de{' '}
+                  <strong>{(move.centipawnLoss / 100).toFixed(1)}</strong>{' '}
+                  peones
+                </p>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="no-moves">Stockfish no detectó imprecisiones importantes.</p>
+        )}
+      </details>
+    </article>
+  )
+}
+
+function getInitialCacheCount(): number {
+  try {
+    return countCachedAnalyses()
+  } catch {
+    return 0
+  }
+}
+
+export default function App() {
+  const [username, setUsername] = useState('')
+  const [results, setResults] = useState<GameAnalysis[]>([])
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [running, setRunning] = useState(false)
+  const [progress, setProgress] = useState<AnalysisProgress>(INITIAL_PROGRESS)
+  const [cacheCount, setCacheCount] = useState(getInitialCacheCount)
+  const abortRef = useRef<AbortController | null>(null)
+
+  useEffect(() => () => abortRef.current?.abort(), [])
+
+  const overallProgress =
+    progress.totalGames === 0
+      ? 3
+      : Math.min(
+          100,
+          ((progress.completedGames +
+            (progress.totalPositions
+              ? progress.currentPosition / progress.totalPositions
+              : 0)) /
+            progress.totalGames) *
+            100,
+        )
+
+  async function runAnalysis(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!username.trim() || running) return
+
+    abortRef.current?.abort()
+    const controller = new AbortController()
+    abortRef.current = controller
+    setRunning(true)
+    setResults([])
+    setError('')
+    setNotice('')
+    setProgress({ ...INITIAL_PROGRESS })
+
+    const client = new StockfishClient()
+    try {
+      const games = await fetchRecentGames(username, 10, controller.signal)
+      if (games.length === 0) {
+        throw new Error('Este usuario aún no tiene partidas públicas archivadas.')
+      }
+
+      const newResults: GameAnalysis[] = []
+      setProgress((current) => ({
+        ...current,
+        totalGames: games.length,
+        phase: 'restoring-cache',
+      }))
+
+      for (let index = 0; index < games.length; index += 1) {
+        if (controller.signal.aborted) throw new DOMException('Análisis cancelado.', 'AbortError')
+
+        const game = games[index]
+        const opponent =
+          game.white.username.toLocaleLowerCase() === username.trim().toLocaleLowerCase()
+            ? game.black.username
+            : game.white.username
+        let cached: GameAnalysis | undefined
+        try {
+          cached = getCachedAnalysis(analysisIdForGame(game))
+        } catch {
+          setNotice('No se pudo leer la caché local. El análisis continuará sin reutilizar resultados.')
+        }
+
+        let analysis: GameAnalysis
+        if (cached) {
+          analysis = cached
+          setNotice('Se reutilizaron resultados guardados; solo se calculó lo necesario.')
+        } else {
+          setProgress({
+            completedGames: index,
+            totalGames: games.length,
+            currentGame: index + 1,
+            currentPosition: 0,
+            totalPositions: 0,
+            opponent,
+            phase: 'analyzing',
+          })
+          analysis = await analyzeGame(
+            game,
+            client,
+            ({ position, total }) => {
+              setProgress({
+                completedGames: index,
+                totalGames: games.length,
+                currentGame: index + 1,
+                currentPosition: position,
+                totalPositions: total,
+                opponent,
+                phase: 'analyzing',
+              })
+            },
+            controller.signal,
+          )
+          try {
+            saveAnalysis(analysis)
+          } catch {
+            setNotice(
+              'El navegador no permitió guardar los resultados. Revisa el espacio o los permisos de almacenamiento.',
+            )
+          }
+        }
+
+        newResults.push(analysis)
+        setResults([...newResults])
+        setProgress((current) => ({
+          ...current,
+          completedGames: index + 1,
+          currentPosition: 0,
+          totalPositions: 0,
+          opponent,
+        }))
+      }
+
+      setCacheCount(getInitialCacheCount())
+      setProgress((current) => ({ ...current, phase: 'complete' }))
+    } catch (caught) {
+      if (!(caught instanceof DOMException && caught.name === 'AbortError')) {
+        setError(caught instanceof Error ? caught.message : 'Ocurrió un error inesperado.')
+      }
+    } finally {
+      client.terminate()
+      setRunning(false)
+      if (abortRef.current === controller) abortRef.current = null
+    }
+  }
+
+  function clearCache() {
+    try {
+      clearAnalysisCache()
+      setCacheCount(0)
+      setNotice('Se borró la caché de análisis de este navegador.')
+    } catch {
+      setError('No se pudo borrar la caché local del navegador.')
+    }
+  }
+
+  return (
+    <div className="app-shell">
+      <header className="site-header">
+        <a className="brand" href="#" aria-label="My Chess Academy, inicio">
+          <span className="brand-mark"><CrownIcon /></span>
+          <span>My Chess <b>Academy</b></span>
+        </a>
+        <div className="header-meta">
+          <span className="status-dot" />
+          Motor local · Stockfish 19
+        </div>
+      </header>
+
+      <main>
+        <section className="hero">
+          <div className="eyebrow"><span /> ENTRENAMIENTO INTELIGENTE</div>
+          <h1>Descubre dónde<br /><em>ganar tu próxima partida.</em></h1>
+          <p>
+            Conecta tus partidas públicas de Chess.com y deja que Stockfish
+            encuentre tus patrones, errores y mejores oportunidades.
+          </p>
+
+          <form className="search-form" onSubmit={runAnalysis}>
+            <label htmlFor="username">Usuario de Chess.com</label>
+            <div className="search-control">
+              <span><SearchIcon /></span>
+              <input
+                id="username"
+                name="username"
+                value={username}
+                onChange={(event) => setUsername(event.target.value)}
+                placeholder="Escribe tu usuario, ej. hikaru"
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                disabled={running}
+              />
+              {running ? (
+                <button type="button" className="cancel-button" onClick={() => abortRef.current?.abort()}>
+                  Cancelar
+                </button>
+              ) : (
+                <button type="submit">Analizar partidas <span>→</span></button>
+              )}
+            </div>
+            <div className="form-footnote">
+              <span>Analiza hasta 10 partidas recientes</span>
+              <span>Sin cuentas · Sin servidor propio</span>
+            </div>
+          </form>
+
+          <div className="privacy-note">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6l-7-3Z" />
+              <path d="m9 12 2 2 4-4" />
+            </svg>
+            <div>
+              <strong>Tu privacidad, primero.</strong>
+              <span> El motor se ejecuta aquí y los resultados solo viven en tu navegador.</span>
+            </div>
+          </div>
+        </section>
+
+        {(error || notice) && (
+          <div className={error ? 'message message--error' : 'message'} role={error ? 'alert' : 'status'}>
+            <strong>{error ? 'No pudimos continuar' : 'Información'}</strong>
+            <p>{error || notice}</p>
+          </div>
+        )}
+
+        {(running || progress.phase === 'complete') && (
+          <section className="progress-section" aria-live="polite">
+            <div className="section-heading progress-heading">
+              <div>
+                <span className="step-number">01</span>
+                <div>
+                  <h2>{running ? 'Analizando tus partidas' : 'Análisis completado'}</h2>
+                  <p>
+                    {progress.phase === 'loading'
+                      ? 'Conectando con los archivos públicos de Chess.com…'
+                      : progress.phase === 'restoring-cache'
+                        ? 'Buscando resultados guardados…'
+                        : running
+                          ? `Partida ${progress.currentGame || 1} de ${progress.totalGames || 10} · ${progress.opponent || 'Preparando motor'}`
+                          : `${results.length} partidas listas para revisar.`}
+                  </p>
+                </div>
+              </div>
+              <strong>{Math.round(overallProgress)}%</strong>
+            </div>
+            <div
+              className="progress-track"
+              role="progressbar"
+              aria-valuenow={Math.round(overallProgress)}
+              aria-valuemin={0}
+              aria-valuemax={100}
+            >
+              <span style={{ width: `${overallProgress}%` }} />
+            </div>
+            <div className="progress-detail">
+              <span>
+                {running && progress.phase === 'analyzing'
+                  ? `Posición ${progress.currentPosition} de ${progress.totalPositions} · Stockfish profundiza en el tablero`
+                  : 'Los análisis nuevos se guardan automáticamente'}
+              </span>
+              <span>Stockfish 19 Lite · profundidad 9</span>
+            </div>
+          </section>
+        )}
+
+        {results.length > 0 && (
+          <section className="results-section">
+            <div className="section-heading">
+              <span className="step-number">02</span>
+              <div>
+                <h2>Tu partida, con lupa</h2>
+                <p>Revisa la precisión, la pérdida media y los momentos que cambiaron el juego.</p>
+              </div>
+              <div className="cache-summary">
+                <span>Guardados en este navegador: {cacheCount}</span>
+                {cacheCount > 0 && (
+                  <button type="button" onClick={clearCache}>Borrar caché</button>
+                )}
+              </div>
+            </div>
+            <div className="results-grid">
+              {results.map((analysis) => (
+                <ResultCard key={analysis.id} analysis={analysis} username={username} />
+              ))}
+            </div>
+          </section>
+        )}
+
+        <section className="how-it-works">
+          <div>
+            <span>01</span>
+            <h3>Consulta pública</h3>
+            <p>Leemos solo partidas disponibles en el archivo público de Chess.com.</p>
+          </div>
+          <div>
+            <span>02</span>
+            <h3>Motor en tu navegador</h3>
+            <p>Stockfish trabaja en un Web Worker para que la interfaz siga fluida.</p>
+          </div>
+          <div>
+            <span>03</span>
+            <h3>Mejora con datos</h3>
+            <p>Identifica errores concretos y reutiliza el análisis guardado localmente.</p>
+          </div>
+        </section>
+      </main>
+
+      <footer>
+        <span>My Chess Academy</span>
+        <p>Aplicación independiente. No está afiliada a Chess.com. Stockfish se publica bajo GPL-3.0.</p>
+        <a href="https://www.chess.com" target="_blank" rel="noreferrer">Chess.com ↗</a>
+      </footer>
+    </div>
+  )
+}

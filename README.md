@@ -1,1 +1,130 @@
-# My_Chess_Academy
+# My Chess Academy
+
+Aplicación web con **React, TypeScript y Vite** que consulta partidas públicas de Chess.com y las analiza con **Stockfish 19 Lite**, ejecutado como WebAssembly en un **Web Worker**. No necesita cuentas, base de datos ni un backend propio.
+
+## Qué hace
+
+- Busca hasta 10 partidas recientes del archivo público de un usuario de Chess.com.
+- Analiza las posiciones con Stockfish 19 Lite a profundidad 9.
+- Muestra precisión aproximada, pérdida media, imprecisiones, errores y errores graves.
+- Informa el progreso por posición y partida sin bloquear la interfaz.
+- Guarda hasta 60 análisis en `localStorage` durante 120 días para no repetirlos.
+- Permite cancelar el análisis y borrar la caché local.
+- No envía ni almacena credenciales; el motor se descarga desde el propio despliegue.
+
+> Los porcentajes son una estimación didáctica basada en pérdida de centipeones. No representan las métricas privadas ni exactas de Chess.com.
+
+## Requisitos
+
+- Node.js 22 o posterior.
+- npm 10 o posterior.
+- Un navegador moderno con WebAssembly y Web Workers (Chrome, Edge, Firefox o Safari actual).
+- Conexión a la API pública de Chess.com al consultar partidas.
+
+## Instalación
+
+```bash
+git clone https://github.com/retr0zer07/My_Chess_Academy.git
+cd My_Chess_Academy
+npm install
+```
+
+El proyecto usa `scripts/copy-stockfish.mjs` para copiar solamente la variante `stockfish-19-lite-single` (`JS` + `WASM`, unos 1,7 MB) desde el paquete instalado a `public/stockfish`. Esto ocurre automáticamente antes de `npm run dev` y `npm run build`.
+
+## Desarrollo
+
+```bash
+npm run dev
+```
+
+Abre la URL indicada por Vite. Introduce un nombre de usuario público de Chess.com y pulsa **Analizar partidas**.
+
+No se necesitan cabeceras `Cross-Origin-Opener-Policy` ni `Cross-Origin-Embedder-Policy`: la variante elegida es monohilo y no depende de `SharedArrayBuffer`.
+
+## Pruebas
+
+```bash
+npm test
+```
+
+Para modo continuo:
+
+```bash
+npm run test:watch
+```
+
+La suite cubre paginación y límite de partidas, errores de red/CORS, clasificación de pérdidas, perspectiva de evaluación y lectura de mensajes UCI.
+
+## Verificación y build de producción
+
+```bash
+npm run build
+npm run preview
+```
+
+El build ejecuta primero TypeScript y genera `dist/`. El motor queda disponible como archivos estáticos junto al sitio.
+
+## Despliegue
+
+Esta aplicación es compatible con cualquier alojamiento de archivos estáticos.
+
+### Netlify, Vercel o Cloudflare Pages
+
+1. Conecta el repositorio.
+2. Usa `npm ci` como instalación.
+3. Usa `npm run build` como comando de build.
+4. Publica el directorio `dist`.
+
+El hosting debe servir `.wasm` con `application/wasm` y los archivos JavaScript con un MIME de JavaScript. Los proveedores anteriores lo hacen normalmente.
+
+### GitHub Pages
+
+```bash
+npm run build
+```
+
+Publica `dist/` con GitHub Actions. Vite usa rutas relativas (`base: './'`), así que también funciona bajo la URL de un repositorio.
+
+## CORS y red
+
+El cliente intenta consultar directamente `https://api.chess.com/pub/`, sin proxy. Si Chess.com está accesible pero el navegador muestra `Failed to fetch` o un error CORS, un sitio estático no puede resolverlo desde JavaScript. Hace falta una de estas alternativas:
+
+1. desplegar un **proxy pequeño** que solicite los dos endpoints de Chess.com y añada la política CORS del dominio web;
+2. usar una **función serverless** o el endpoint del hosting que retransmita las respuestas;
+3. desplegar un backend mínimo.
+
+Un proxy para esta app solo debe permitir:
+
+- `GET /pub/player/{usuario}/games/archives`
+- `GET /pub/player/{usuario}/games/{año}/{mes}`
+
+También debería aplicar `User-Agent` descriptivo, aceptar solo usuarios bien formados, limitar peticiones, respetar los códigos `429` y no aceptar URLs arbitrarias para evitar que sea un proxy abierto.
+
+La UI distingue errores `404`, `429`, problemas HTTP, respuestas inválidas y fallos de red. Los fallos de red explican la posible restricción CORS y la necesidad del proxy.
+
+## Arquitectura
+
+```text
+src/
+  App.tsx                 UI y orquestación
+  lib/
+    chessCom.ts           API pública y errores
+    stockfish.ts          protocolo UCI sobre Web Worker
+    analyze.ts            PGN, posiciones, métricas y resúmenes
+    storage.ts            caché versionada en localStorage
+scripts/
+  copy-stockfish.mjs     copia los archivos estáticos del motor
+```
+
+## Limitaciones
+
+- Solo se consultan partidas con PGN público; los datos privados o embargados no son accesibles.
+- Para mantener tiempos razonables se analizan como máximo los primeros 180 semimovimientos de cada partida.
+- La fuerza es la de la red ligera de Stockfish 19, monohilo y profundidad fija 9.
+- La lista se limita a 12 archivos mensuales recientes; usuarios con muchas brechas mensuales pueden devolver menos partidas que las disponibles en años anteriores.
+- `localStorage` es local a navegador/origen y puede ser limpiado por el usuario o el propio navegador.
+
+## Licencias
+
+- Stockfish y Stockfish.js: GPL-3.0.
+- Chess.com es una marca de Chess.com; este proyecto no está afiliado a Chess.com.
