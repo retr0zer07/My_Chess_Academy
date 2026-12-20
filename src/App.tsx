@@ -39,6 +39,17 @@ const verdictLabels: Record<MoveAssessment['verdict'], string> = {
 
 type DashboardSection = 'summary' | 'patterns' | 'games' | 'plan'
 type AppMode = 'analysis' | 'play'
+type Theme = 'light' | 'dark'
+
+function getInitialTheme(): Theme {
+  try {
+    const stored = localStorage.getItem('my-chess-academy:theme')
+    if (stored === 'light' || stored === 'dark') return stored
+  } catch {
+    // The system preference remains a safe fallback if storage is unavailable.
+  }
+  return window.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
+}
 
 function CrownIcon() {
   return (
@@ -262,9 +273,19 @@ export default function App() {
   const [review, setReview] = useState<{ analysis: GameAnalysis; ply?: number } | null>(null)
   const [dashboardSection, setDashboardSection] = useState<DashboardSection>('summary')
   const [appMode, setAppMode] = useState<AppMode>('analysis')
+  const [theme, setTheme] = useState<Theme>(getInitialTheme)
   const abortRef = useRef<AbortController | null>(null)
 
   useEffect(() => () => abortRef.current?.abort(), [])
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    document.documentElement.style.colorScheme = theme
+    try {
+      localStorage.setItem('my-chess-academy:theme', theme)
+    } catch {
+      // The visible theme still works when the browser blocks local storage.
+    }
+  }, [theme])
 
   const overallProgress =
     progress.totalGames === 0
@@ -438,6 +459,16 @@ export default function App() {
           <span className="status-dot" />
           Motor local · Stockfish 19
         </div>
+        <button
+          className="theme-toggle"
+          type="button"
+          onClick={() => setTheme((current) => current === 'dark' ? 'light' : 'dark')}
+          aria-label={theme === 'dark' ? 'Activar modo claro' : 'Activar modo oscuro'}
+          title={theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
+        >
+          <span aria-hidden="true">{theme === 'dark' ? '☼' : '☾'}</span>
+          <b>{theme === 'dark' ? 'Claro' : 'Oscuro'}</b>
+        </button>
       </header>
 
       <main>

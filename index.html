@@ -8,6 +8,16 @@
       content="Analiza tus partidas públicas de Chess.com con Stockfish, directamente en tu navegador."
     />
     <meta name="theme-color" content="#07140f" />
+    <script>
+      try {
+        const saved = localStorage.getItem('my-chess-academy:theme')
+        const theme = saved === 'light' || saved === 'dark'
+          ? saved
+          : (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+      } catch {}
+    </script>
     <title>My Chess Academy · Analiza tus partidas</title>
   </head>
   <body>
