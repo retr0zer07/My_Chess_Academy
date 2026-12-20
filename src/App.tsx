@@ -466,7 +466,9 @@ export default function App() {
           aria-label={theme === 'dark' ? 'Activar modo claro' : 'Activar modo oscuro'}
           title={theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
         >
-          <span aria-hidden="true">{theme === 'dark' ? '☼' : '☾'}</span>
+          <span className={`theme-king theme-king--${theme}`} aria-hidden="true">
+            ♚
+          </span>
           <b>{theme === 'dark' ? 'Claro' : 'Oscuro'}</b>
         </button>
       </header>
