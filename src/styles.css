@@ -1,18 +1,18 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@1,500;1,600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,500;1,600&display=swap');
 
 :root {
-  font-family: 'DM Sans', system-ui, sans-serif;
-  color: #e8efe9;
-  background: #07140f;
+  font-family: 'Libre Franklin', system-ui, sans-serif;
+  color: #eee9db;
+  background: #111b17;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
-  --green: #b8f13d;
-  --green-soft: #d3ff74;
-  --ink: #07140f;
-  --surface: #0d1b15;
-  --surface-2: #12231b;
-  --line: #263b31;
-  --muted: #91a298;
+  --green: #c7ad67;
+  --green-soft: #ddc98f;
+  --ink: #172119;
+  --surface: #17251e;
+  --surface-2: #1d2e25;
+  --line: #3a4a3f;
+  --muted: #a7afa3;
 }
 
 * { box-sizing: border-box; }
@@ -24,8 +24,8 @@ body {
   min-width: 320px;
   min-height: 100vh;
   background:
-    radial-gradient(circle at 81% 4%, rgba(69, 117, 52, .18), transparent 27rem),
-    linear-gradient(180deg, #07140f 0%, #091711 74%, #07130e 100%);
+    radial-gradient(circle at 80% 0%, rgba(199, 173, 103, .09), transparent 27rem),
+    linear-gradient(180deg, #111d18 0%, #13231b 58%, #101c17 100%);
 }
 
 button, input { font: inherit; }
@@ -1557,6 +1557,200 @@ footer a { white-space: nowrap; }
   .metric-grid > div { padding: 0 5px; }
   h1 { font-size: 39px; }
 }
+
+/* Classic academy finish */
+.site-header { border-bottom-color: rgba(199, 173, 103, .2); }
+.brand { color: #f1ecdf; font-family: 'Playfair Display', Georgia, serif; }
+.brand b { color: var(--green); }
+.brand-mark {
+  color: #f8f0df;
+  background: #38513f;
+  border: 1px solid #6b7653;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 2px rgba(238, 226, 193, .08);
+}
+.header-meta { color: #aab0a4; }
+.status-dot { background: #c7ad67; box-shadow: 0 0 0 3px rgba(199, 173, 103, .12); }
+
+.hero::before { color: rgba(225, 213, 178, .022); }
+.eyebrow { color: #cbb677; }
+.eyebrow span { background: #8f8051; }
+h1 {
+  color: #f0eadc;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-weight: 600;
+  letter-spacing: -2.5px;
+}
+h1 em { color: #d4c18b; }
+.hero > p { color: #b0b8ad; }
+.search-control {
+  background: #1b2b23;
+  border-color: #4a5b4e;
+  border-radius: 4px;
+  box-shadow: 0 14px 45px rgba(0, 0, 0, .28), inset 0 1px rgba(255, 255, 255, .025);
+}
+.search-control:focus-within {
+  border-color: #a18d59;
+  box-shadow: 0 0 0 3px rgba(199, 173, 103, .09);
+}
+.search-control input { color: #f0ebdd; }
+.search-control input::placeholder { color: #7f8c83; }
+.search-control button {
+  color: #1a2119;
+  background: linear-gradient(180deg, #d4bd79, #bba15e);
+  border: 1px solid #dfc98c;
+  border-radius: 3px;
+  box-shadow: inset 0 1px rgba(255, 255, 255, .22);
+}
+.search-control button:hover { background: #dcc789; }
+.search-control button.cancel-button { color: #ead1c8; background: #55332f; border-color: #754a43; }
+.form-footnote { color: #819087; }
+.privacy-note { color: #94a096; }
+.privacy-note svg { color: #a9955f; }
+.privacy-note strong { color: #c0c9bf; }
+
+.message {
+  color: #d0c9ad;
+  border-color: #5d6749;
+  background: #202c22;
+  border-radius: 4px;
+}
+.message--error { color: #edc9c0; border-color: #714a43; background: #342522; }
+.progress-section, .results-section { border-top-color: #3b4a3f; }
+.progress-track { background: #2c3b31; }
+.progress-track span { background: linear-gradient(90deg, #8a7748, #c7ad67); }
+.section-heading h2, .insights-hero h2, .training-hero h2 {
+  color: #f0eadc;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-weight: 600;
+  letter-spacing: -1px;
+}
+.section-heading p, .progress-detail { color: #8d9b91; }
+.step-number { color: #c6af70; }
+
+.result-card, .phase-report, .pattern-list, .pattern-evidence {
+  background: linear-gradient(145deg, rgba(31, 47, 38, .96), rgba(18, 31, 24, .96));
+  border-color: #415244;
+  border-radius: 5px;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, .1);
+}
+.result-card h3 { color: #eee9db; font-family: 'Playfair Display', Georgia, serif; }
+.game-title-button:hover { color: #d5c187; }
+.result-badge {
+  color: #c2c3ad;
+  background: #2c3c30;
+  border: 1px solid #465744;
+  border-radius: 2px;
+}
+.result-badge--win { color: #d8c783; background: #2d3625; border-color: #596341; }
+.external-link { color: #b7b29c; }
+.score-row, .move-details { border-top-color: #394b3e; }
+.accuracy { border-color: #c2aa68; border-right-color: #35483a; }
+.accuracy span { color: #eee9da; }
+.accuracy small, .metric-grid span { color: #8d9e91; }
+.metric-grid > div { border-left-color: #374b3d; }
+.metric--blunder { color: #d98b7f; }
+.metric--mistake { color: #d2b16d; }
+.critical-errors { background: #17271e; border-color: #3b4f41; }
+.critical-errors > span { color: #a9b0a1; }
+.critical-error { color: #d8b66f; background: rgba(199, 173, 103, .08); border-color: rgba(199, 173, 103, .35); }
+.critical-error--blunder { color: #e09a8e; background: rgba(217, 139, 127, .08); border-color: rgba(217, 139, 127, .38); }
+.open-review-button {
+  color: #e8ddbd;
+  background: #324936;
+  border: 1px solid #68734f;
+  border-radius: 3px;
+}
+.open-review-button:hover { background: #3a5540; }
+.move-details summary { color: #d5dccc; }
+.review-move-button { color: #cbb77d; }
+
+.dashboard-topbar {
+  background: rgba(20, 34, 27, .96);
+  border-color: #4a594b;
+  border-radius: 5px;
+  box-shadow: 0 12px 35px rgba(0, 0, 0, .22);
+}
+.dashboard-user-mark { color: #f2e8d2; background: #3c5542; border: 1px solid #75805b; border-radius: 4px; }
+.dashboard-tabs button { color: #a7b1a8; }
+.dashboard-tabs button:hover { background: #213429; }
+.dashboard-tabs button.active {
+  color: #d3c184;
+  background: rgba(199, 173, 103, .08);
+  border-color: rgba(199, 173, 103, .3);
+}
+.dashboard-tabs button b { color: #d1c9ad; background: #344237; }
+
+.insights-hero .eyebrow, .training-hero .eyebrow { color: #c4ae70; }
+.insights-hero h2, .training-hero h2 { color: #eee7d6; }
+.insights-hero p, .training-hero p { color: #9eada2; }
+.insights-score { border-color: #c1aa67; border-right-color: #35493a; }
+.insights-score strong { color: #eee5d0; }
+.insights-metrics, .plan-summary { background: #17271f; border-color: #3f5143; border-radius: 5px; }
+.insights-metrics > div, .plan-summary > div { border-color: #35493b; }
+.priority-pattern {
+  border-color: #68734e;
+  background: linear-gradient(110deg, rgba(199, 173, 103, .09), rgba(23, 39, 30, .98) 48%);
+  border-radius: 5px;
+}
+.priority-pattern--critical { border-color: #7a5148; background: linear-gradient(110deg, rgba(164, 93, 80, .12), rgba(23, 39, 30, .98) 48%); }
+.priority-pattern--high { border-color: #6f6240; background: linear-gradient(110deg, rgba(199, 173, 103, .1), rgba(23, 39, 30, .98) 48%); }
+.priority-pattern__icon { color: #d0bb79; background: #23372a; border-color: #596849; border-radius: 4px; }
+.priority-pattern__copy > span, .priority-pattern__exercise > span, .insight-card-heading > span { color: #c5ad69; }
+.priority-pattern__copy h3, .insight-card-heading h3 { font-family: 'Playfair Display', Georgia, serif; color: #eee7d8; }
+.priority-pattern__exercise { background: rgba(7, 14, 10, .25); border-color: #3d4e41; border-radius: 4px; }
+.phase-bar, .pattern-bar { background: #304237; }
+.phase-bar span, .pattern-bar span { background: linear-gradient(90deg, #8d7b4a, #c8b16c); }
+.side-strength, .evidence-list button { background: #1a2e22; border-color: #3a5141; }
+.evidence-list button:hover { background: #213729; border-color: #746e45; }
+.evidence-list button b { color: #cdb97b; }
+.pattern-icon { color: #c4b37a; background: #233b2d; }
+.severity-pill--critical { color: #dfa095; background: #3b2925; }
+.severity-pill--high { color: #d3b46f; background: #3a3321; }
+.severity-pill--medium { color: #c9ca96; background: #303b2b; }
+
+.review-overlay { background: rgba(8, 14, 11, .91); }
+.review-panel { background: #14231b; border-color: #536051; border-radius: 6px; }
+.review-header { border-bottom-color: #405044; }
+.review-header h2, .lesson-card h3 { font-family: 'Playfair Display', Georgia, serif; color: #eee6d5; }
+.review-close { background: #203328; border-color: #4a5a4b; color: #d6d0bd; }
+.move-navigator, .verdict-card, .best-move-card, .lesson-card, .review-error-nav {
+  background: #172a20;
+  border-color: #405345;
+  border-radius: 4px;
+}
+.move-entry:hover { background: #22392b; }
+.move-entry--selected { color: #172219; background: #c4aa67; border-color: #d7c58a; }
+.board-toolbar button { color: #bec2b2; background: #1c3024; border-color: #465849; }
+.board-toolbar button.active { color: #172219; background: #c7ad67; border-color: #d4c18b; }
+.board-move-context { background: #172a20; border-color: #465849; border-radius: 4px; }
+.chessboard { border-color: #5a4432; box-shadow: 0 18px 45px rgba(0, 0, 0, .3); border-radius: 2px; }
+.board-square--light { background-color: #e5d7b3; }
+.board-square--dark { background-color: #8a6748; }
+.rank-label, .file-label { color: rgba(37, 43, 29, .66); }
+.best-marker { color: #172219; background: #d1bd81; }
+.piece-svg { filter: drop-shadow(0 1px 1px rgba(30, 25, 16, .35)); }
+.move-arrow--best line, .move-arrow--best circle { stroke: #88b77a; fill: #88b77a; }
+.move-arrow--best path { fill: #88b77a; }
+.board-controls button { background: #1a3023; border-color: #405546; }
+.board-controls button.active { color: #172219; background: #c8b06d; border-color: #d7c48b; }
+.board-controls button.active--best { color: #183020; background: #8daf82; border-color: #a5c89b; }
+.best-move-card { border-color: #57674a; }
+.best-move-card strong { color: #d0bd7e; }
+.lesson-category { color: #e0d4ac !important; background: #34412b; border-color: #62704c; }
+.lesson-category--mate, .lesson-category--hanging-piece { color: #edbeb7 !important; background: #412b27; border-color: #785249; }
+.lesson-consequence { background: rgba(199, 173, 103, .045); border-color: rgba(199, 173, 103, .25); }
+
+.plan-progress-card, .plan-day { background: #17281f; border-color: #405344; border-radius: 5px; }
+.plan-progress-card strong, .training-hero p strong { color: #cfba78; }
+.plan-progress-card > div { background: #304237; }
+.plan-progress-card i { background: #c6ad68; }
+.plan-goal { background: #1e3225; border-left-color: #bca464; }
+.plan-day__marker { background: #193022; border-color: #4b644c; }
+.plan-day--done .plan-day__marker { color: #172219; background: #c8b06d; border-color: #d6c489; }
+.plan-day--done { border-color: #64724b; background: #1a3022; }
+.plan-day__actions .complete-task { color: #182119; background: #c7ae6b; border-color: #d7c48c; }
+.plan-day--done .complete-task { color: #b4beb1; background: #2b4030; border-color: #4a5f4d; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
