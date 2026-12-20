@@ -45,6 +45,17 @@ export interface MoveAssessment {
   mateAfter: number | null
   centipawnLoss: number
   verdict: MoveVerdict
+  alternatives: Array<{
+    move: string
+    san: string
+    evaluation: number
+    mate: number | null
+    pv: string
+    pvSan: string
+    rank: number
+  }>
+  playedEvaluation: number
+  confidence: 'high' | 'medium' | 'low'
 }
 
 export interface PlayerSummary {

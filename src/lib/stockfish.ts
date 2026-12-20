@@ -5,6 +5,18 @@ export interface PositionEvaluation {
   bestMove: string
   depth: number
   pv: string
+  multipv: number
+  alternatives: PositionEvaluationLine[]
+}
+
+export interface PositionEvaluationLine {
+  move: string
+  score: number
+  scoreType: 'cp' | 'mate'
+  mate: number | null
+  depth: number
+  pv: string
+  multipv: number
 }
 
 type WorkerMessage = string | { data?: string }
@@ -23,12 +35,23 @@ export function parseInfoLine(
 
   const pvMatch = line.match(/\bpv (.+)$/)
   const rawScore = Number(scoreMatch[2])
+  const pv = pvMatch?.[1] ?? ''
   return {
     depth: Number(depth[1]),
     score: scoreMatch[1] === 'mate' ? mateToCentipawns(rawScore) : rawScore,
     scoreType: scoreMatch[1] as 'cp' | 'mate',
     mate: scoreMatch[1] === 'mate' ? rawScore : null,
-    pv: pvMatch?.[1] ?? '',
+    pv,
+    multipv: Number(line.match(/\bmultipv (\d+)/)?.[1] ?? 1),
+    alternatives: [{
+      move: pv.split(/\s+/)[0] ?? '',
+      score: scoreMatch[1] === 'mate' ? mateToCentipawns(rawScore) : rawScore,
+      scoreType: scoreMatch[1] as 'cp' | 'mate',
+      mate: scoreMatch[1] === 'mate' ? rawScore : null,
+      depth: Number(depth[1]),
+      pv,
+      multipv: Number(line.match(/\bmultipv (\d+)/)?.[1] ?? 1),
+    }],
   }
 }
 
@@ -39,7 +62,7 @@ export class StockfishClient {
     | {
         resolve: (evaluation: PositionEvaluation) => void
         reject: (error: Error) => void
-        best: Omit<PositionEvaluation, 'bestMove'> | undefined
+        best: Map<number, PositionEvaluationLine>
         timer: ReturnType<typeof setTimeout>
       }
     | undefined
@@ -83,14 +106,26 @@ export class StockfishClient {
         }
         if (!this.pending) return
         const parsed = parseInfoLine(line)
-        if (parsed) this.pending.best = parsed
+        if (parsed) {
+          const line = parsed.alternatives[0]
+          this.pending.best.set(line.multipv, line)
+        }
         const bestMove = line.match(/^bestmove (\S+)/)?.[1]
         if (bestMove) {
           clearTimeout(this.pending.timer)
           const pending = this.pending
           this.pending = undefined
-          if (pending.best) {
-            pending.resolve({ ...pending.best, bestMove })
+          if (pending.best.size > 0) {
+            const alternatives = [...pending.best.values()]
+              .sort((left, right) => left.multipv - right.multipv)
+            const primary = alternatives[0]
+            pending.resolve({
+              ...primary,
+              bestMove,
+              alternatives,
+              multipv: primary.multipv,
+              pv: primary.pv,
+            })
           } else {
             pending.reject(new Error('Stockfish no devolvió una evaluación válida.'))
           }
@@ -106,6 +141,7 @@ export class StockfishClient {
     fen: string,
     depth = 9,
     signal?: AbortSignal,
+    options?: { multipv?: number; searchMoves?: string[] },
   ): Promise<PositionEvaluation> {
     await this.initialize()
     if (signal?.aborted) throw new DOMException('Análisis cancelado.', 'AbortError')
@@ -138,11 +174,16 @@ export class StockfishClient {
           signal?.removeEventListener('abort', abort)
           reject(error)
         },
-        best: undefined,
+        best: new Map(),
         timer,
       }
+      const multipv = Math.max(1, Math.min(options?.multipv ?? 1, 5))
+      this.worker.postMessage(`setoption name MultiPV value ${multipv}`)
       this.worker.postMessage(`position fen ${fen}`)
-      this.worker.postMessage(`go depth ${depth}`)
+      const searchMoves = options?.searchMoves?.length
+        ? ` searchmoves ${options.searchMoves.join(' ')}`
+        : ''
+      this.worker.postMessage(`go depth ${depth}${searchMoves}`)
     })
   }
 

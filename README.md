@@ -5,7 +5,7 @@ Aplicación web con **React, TypeScript y Vite** que consulta partidas públicas
 ## Qué hace
 
 - Busca hasta 10 partidas recientes del archivo público de un usuario de Chess.com.
-- Analiza las posiciones con Stockfish 19 Lite a profundidad 12.
+- Analiza las posiciones con Stockfish 19 Lite a profundidad 12, comparando MultiPV y evaluando la jugada realizada de forma independiente.
 - Muestra precisión aproximada, pérdida media, imprecisiones, errores y errores graves.
 - Incluye una revisión guiada con tablero, línea principal, mejor jugada, navegación y explicación de cada error.
 - Crea un informe agregado con patrones recurrentes, fase más vulnerable, color más sólido y evidencia clicable.

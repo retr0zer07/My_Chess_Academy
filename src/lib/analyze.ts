@@ -25,6 +25,7 @@ interface AssessOptions {
   move: Move
   best: PositionEvaluation
   after: PositionEvaluation
+  played: PositionEvaluation | undefined
 }
 
 export function expectedScore(score: number): number {
@@ -54,10 +55,54 @@ export function assessMove({
   move,
   best,
   after,
+  played,
 }: AssessOptions): MoveAssessment {
   const evaluationBefore = best.score
-  const evaluationAfter = -after.score
+  const evaluationAfter = played?.score ?? -after.score
   const centipawnLoss = Math.max(0, Math.min(100_000, evaluationBefore - evaluationAfter))
+  const actualUci = `${move.from}${move.to}${move.promotion ?? ''}`
+  const alternatives = best.alternatives.map((line) => {
+    const position = new Chess(move.before)
+    let san = line.move
+    try {
+      san = position.move({
+        from: line.move.slice(0, 2),
+        to: line.move.slice(2, 4),
+        promotion: line.move[4],
+      }).san
+    } catch {
+      // Keep UCI when a partial PV cannot be converted.
+    }
+    return {
+      move: line.move,
+      san,
+      evaluation: line.score,
+      mate: line.mate,
+      pv: line.pv,
+      pvSan: pvToSan(move.before, line.pv),
+      rank: line.multipv,
+    }
+  })
+  if (played && !alternatives.some((line) => line.move === actualUci)) {
+    alternatives.push({
+      move: actualUci,
+      san: move.san,
+      evaluation: played.score,
+      mate: played.mate,
+      pv: played.pv,
+      pvSan: pvToSan(move.before, played.pv),
+      rank: 4,
+    })
+  }
+  const playedRank = alternatives.find((line) => line.move === actualUci)?.rank
+  const confidence =
+    played && played.depth >= ANALYSIS_DEPTH - 1
+      ? 'high'
+      : played
+        ? 'medium'
+        : playedRank
+          ? 'medium'
+          : 'low'
   const expectedBefore = expectedScore(evaluationBefore)
   const expectedAfter = expectedScore(evaluationAfter)
   const qualityDrop = Math.max(0, expectedBefore - expectedAfter)
@@ -79,11 +124,29 @@ export function assessMove({
     expectedBefore,
     expectedAfter,
     qualityDrop,
+    playedEvaluation: evaluationAfter,
     mateBefore: best.mate,
-    mateAfter: after.mate === null ? null : -after.mate,
+    mateAfter: played?.mate ?? (after.mate === null ? null : -after.mate),
     centipawnLoss,
     verdict: verdictForLoss(centipawnLoss, evaluationBefore, evaluationAfter),
+    alternatives,
+    confidence,
   }
+}
+
+function pvToSan(fen: string, pv: string): string {
+  const position = new Chess(fen)
+  return pv.split(/\s+/).slice(0, 6).map((uci) => {
+    try {
+      return position.move({
+        from: uci.slice(0, 2),
+        to: uci.slice(2, 4),
+        promotion: uci[4],
+      }).san
+    } catch {
+      return uci
+    }
+  }).join(' ')
 }
 
 function summarizePlayer(
@@ -151,7 +214,12 @@ export async function analyzeGame(
 
   for (let index = 0; index < positions.length; index += 1) {
     if (signal?.aborted) throw new DOMException('Análisis cancelado.', 'AbortError')
-    const evaluation = await client.evaluate(positions[index], ANALYSIS_DEPTH, signal)
+    const evaluation = await client.evaluate(
+      positions[index],
+      ANALYSIS_DEPTH,
+      signal,
+      { multipv: 3 },
+    )
     evaluations.push(evaluation)
     onProgress?.({
       position: index + 1,
@@ -160,14 +228,40 @@ export async function analyzeGame(
     })
   }
 
-  const assessments = moves.map((move, index) =>
-    assessMove({
+  const resolvedAssessments: MoveAssessment[] = []
+  for (let index = 0; index < moves.length; index += 1) {
+    if (signal?.aborted) throw new DOMException('Análisis cancelado.', 'AbortError')
+    const move = moves[index]
+    const actualUci = `${move.from}${move.to}${move.promotion ?? ''}`
+    const inAlternatives = evaluations[index].alternatives.some(
+      (line) => line.move === actualUci,
+    )
+    let played: PositionEvaluation | undefined
+    if (inAlternatives) {
+      const line = evaluations[index].alternatives.find(
+        (candidate) => candidate.move === actualUci,
+      )!
+      played = {
+        ...line,
+        bestMove: actualUci,
+        alternatives: [line],
+      }
+    } else {
+      played = await client.evaluate(
+        move.before,
+        Math.max(9, ANALYSIS_DEPTH - 2),
+        signal,
+        { multipv: 1, searchMoves: [actualUci] },
+      )
+    }
+    resolvedAssessments.push(assessMove({
       index,
       move,
       best: evaluations[index],
       after: evaluations[index + 1],
-    }),
-  )
+      played,
+    }))
+  }
 
   return {
     id: gameId(game),
@@ -182,16 +276,16 @@ export async function analyzeGame(
       game.white.rating,
       game.white.result,
       'white',
-      assessments,
+      resolvedAssessments,
     ),
     black: summarizePlayer(
       game.black.username,
       game.black.rating,
       game.black.result,
       'black',
-      assessments,
+      resolvedAssessments,
     ),
-    moves: assessments,
+    moves: resolvedAssessments,
     engine: ENGINE_NAME,
     depth: ANALYSIS_DEPTH,
     analyzedAt: Date.now(),

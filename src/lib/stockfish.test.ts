@@ -11,6 +11,16 @@ describe('parseInfoLine', () => {
       scoreType: 'cp',
       mate: null,
       pv: 'e7e5 g1f3',
+      multipv: 1,
+      alternatives: [{
+        move: 'e7e5',
+        score: -42,
+        scoreType: 'cp',
+        mate: null,
+        depth: 12,
+        pv: 'e7e5 g1f3',
+        multipv: 1,
+      }],
     })
   })
 
@@ -22,5 +32,17 @@ describe('parseInfoLine', () => {
 
   it('ignores non-evaluation engine output', () => {
     expect(parseInfoLine('readyok')).toBeUndefined()
+  })
+
+  it('tracks MultiPV ranks and first moves', () => {
+    const result = parseInfoLine(
+      'info depth 12 multipv 2 score cp -18 pv e7e6 d2d4 d7d5',
+    )
+    expect(result?.multipv).toBe(2)
+    expect(result?.alternatives[0]).toMatchObject({
+      multipv: 2,
+      move: 'e7e6',
+      score: -18,
+    })
   })
 })

@@ -431,6 +431,10 @@ export default function GameReview({
                 {' · '}
                 {(currentMove.centipawnLoss / 100).toFixed(2)} puntos
               </p>
+              <div className={`confidence confidence--${currentMove.confidence}`}>
+                Confianza {currentMove.confidence === 'high' ? 'alta' : currentMove.confidence === 'medium' ? 'media' : 'limitada'} ·
+                {' '}evaluación directa de {playedSan}
+              </div>
             </div>
 
             <div className="best-move-card">
@@ -441,6 +445,33 @@ export default function GameReview({
               </button>
               <code>{lesson.bestLineSan || currentMove.principalVariation || currentMove.bestMove}</code>
             </div>
+
+            <section className="alternatives-card">
+              <div>
+                <span>ALTERNATIVAS COMPARADAS</span>
+                <strong>MultiPV 3 + tu jugada</strong>
+              </div>
+              {currentMove.alternatives.slice(0, 4).map((alternative) => (
+                <button
+                  key={`${alternative.rank}-${alternative.move}`}
+                  type="button"
+                  className={alternative.move === currentMove.uci ? 'played-alternative' : ''}
+                  onClick={() => {
+                    if (alternative.move === currentMove.bestMove) setViewMode('best')
+                  }}
+                >
+                  <span>{alternative.rank}</span>
+                  <strong>{alternative.san}</strong>
+                  <code>{alternative.pvSan}</code>
+                  <b>
+                    {alternative.mate !== null
+                      ? `M${Math.abs(alternative.mate)}`
+                      : `${alternative.evaluation >= 0 ? '+' : ''}${(alternative.evaluation / 100).toFixed(2)}`}
+                  </b>
+                  {alternative.move === currentMove.uci && <i>Jugaste esta</i>}
+                </button>
+              ))}
+            </section>
 
             <section className="lesson-card">
               <span className={`lesson-category lesson-category--${lesson.category}`}>

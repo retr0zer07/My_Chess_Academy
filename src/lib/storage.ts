@@ -1,7 +1,7 @@
 import type { GameAnalysis } from '../types'
 import type { TrainingTask } from './trainingPlan'
 
-const STORAGE_KEY = 'my-chess-academy:analyses:v4'
+const STORAGE_KEY = 'my-chess-academy:analyses:v7'
 const CACHE_DAYS = 120
 const MAX_ENTRIES = 60
 const PLAN_STORAGE_KEY = 'my-chess-academy:training-plan:v1'

@@ -28,6 +28,9 @@ function move(
     mateAfter: null,
     centipawnLoss: loss,
     verdict,
+    playedEvaluation: 0,
+    alternatives: [],
+    confidence: 'medium',
   }
 }
 

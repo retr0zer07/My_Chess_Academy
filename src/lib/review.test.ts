@@ -30,6 +30,9 @@ function assessment(fen: string, san: string, uci: string): MoveAssessment {
     mateAfter: null,
     centipawnLoss: 270,
     verdict: 'blunder',
+    playedEvaluation: -250,
+    alternatives: [],
+    confidence: 'high',
   }
 }
 

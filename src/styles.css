@@ -1624,6 +1624,71 @@ h1 em {
   overflow-wrap: anywhere;
 }
 
+.confidence {
+  margin-top: 9px;
+  padding-top: 9px;
+  color: #788d80;
+  border-top: 1px solid #294033;
+  font-size: 8px;
+}
+.confidence--high { color: #8fc997; }
+.confidence--medium { color: #d4bb78; }
+.confidence--low { color: #c9958c; }
+
+.alternatives-card {
+  padding: 15px;
+  background: #102119;
+  border: 1px solid #2a4235;
+  border-radius: 5px;
+}
+.alternatives-card > div {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 9px;
+}
+.alternatives-card > div span {
+  color: #c5ad69;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+.alternatives-card > div strong { color: #72877b; font-size: 8px; }
+.alternatives-card button {
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 9px;
+  display: grid;
+  grid-template-columns: 18px 45px 1fr auto;
+  gap: 7px;
+  align-items: center;
+  color: #aabcb1;
+  background: #162a20;
+  border: 1px solid #294438;
+  border-radius: 3px;
+  text-align: left;
+}
+.alternatives-card button + button { margin-top: 5px; }
+.alternatives-card button:hover { border-color: #65724f; }
+.alternatives-card button.played-alternative { background: rgba(199, 173, 103, .09); border-color: rgba(199, 173, 103, .35); }
+.alternatives-card button > span { color: #657d70; font-size: 8px; }
+.alternatives-card button > strong { color: #dde5da; font-size: 12px; }
+.alternatives-card code {
+  min-width: 0;
+  overflow: hidden;
+  color: #748a7d;
+  font-size: 8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.alternatives-card button > b { color: #cfbd7b; font-size: 9px; }
+.alternatives-card button > i {
+  grid-column: 2 / -1;
+  color: #bda86a;
+  font-size: 7px;
+  font-style: normal;
+  text-transform: uppercase;
+}
+
 .lesson-card > span {
   color: var(--green);
   font-size: 9px;
@@ -2160,6 +2225,10 @@ h1 em { color: #d4c18b; }
 
 :root[data-theme='light'] .review-overlay { background: rgba(60, 55, 45, .55); }
 :root[data-theme='light'] .review-panel { color: #30382f; background: #eee9dd; border-color: #afa38a; }
+:root[data-theme='light'] .alternatives-card { color: #3e473d; background: #f6f1e6; border-color: #c6baa0; }
+:root[data-theme='light'] .alternatives-card button { color: #4d594d; background: #eee8d9; border-color: #c3b79c; }
+:root[data-theme='light'] .alternatives-card button > strong { color: #3d473b; }
+:root[data-theme='light'] .alternatives-card code { color: #6b776b; }
 :root[data-theme='light'] .review-header,
 :root[data-theme='light'] .move-list-row { border-color: #cbbfa4; }
 :root[data-theme='light'] .review-header h2,
