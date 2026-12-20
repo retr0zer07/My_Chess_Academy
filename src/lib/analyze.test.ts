@@ -28,5 +28,8 @@ describe('move assessment', () => {
     expect(assessment.evaluationAfter).toBe(-5)
     expect(assessment.centipawnLoss).toBe(40)
     expect(assessment.verdict).toBe('good')
+    expect(assessment.fenBefore).toBe(move.before)
+    expect(assessment.fenAfter).toBe(move.after)
+    expect(assessment.principalVariation).toBe('e2e4')
   })
 })

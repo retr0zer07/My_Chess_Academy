@@ -1,0 +1,278 @@
+import { Chess } from 'chess.js'
+import { useEffect, useMemo, useState } from 'react'
+import { explainMove, uciToSan } from '../lib/review'
+import type { GameAnalysis, MoveAssessment } from '../types'
+
+interface GameReviewProps {
+  analysis: GameAnalysis
+  username: string
+  initialPly?: number
+  onClose: () => void
+}
+
+const pieceSymbols: Record<string, string> = {
+  wk: '♔', wq: '♕', wr: '♖', wb: '♗', wn: '♘', wp: '♙',
+  bk: '♚', bq: '♛', br: '♜', bb: '♝', bn: '♞', bp: '♟',
+}
+
+const verdictLabels: Record<MoveAssessment['verdict'], string> = {
+  excellent: 'Excelente',
+  good: 'Buena',
+  inaccuracy: 'Imprecisión',
+  mistake: 'Error',
+  blunder: 'Grave',
+}
+
+function evaluationText(score: number): string {
+  if (Math.abs(score) >= 90_000) return `M${Math.ceil((100_000 - Math.abs(score)) / 100)}`
+  const displayed = Math.abs(score) >= 0.5 ? (score / 100).toFixed(2) : '0.00'
+  return score > 0 ? `+${displayed}` : displayed
+}
+
+function ChessBoard({
+  fen,
+  orientation,
+  playedMove,
+  bestMove,
+}: {
+  fen: string
+  orientation: 'white' | 'black'
+  playedMove?: string
+  bestMove?: string
+}) {
+  const chess = useMemo(() => new Chess(fen), [fen])
+  const rows = chess.board()
+  const files = orientation === 'white'
+    ? ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']
+    : ['h', 'g', 'f', 'e', 'd', 'c', 'b', 'a']
+  const ranks = orientation === 'white' ? ['8', '7', '6', '5', '4', '3', '2', '1'] : ['1', '2', '3', '4', '5', '6', '7', '8']
+  const bestSquares = [bestMove?.slice(0, 2), bestMove?.slice(2, 4)]
+  const playedSquares = [playedMove?.slice(0, 2), playedMove?.slice(2, 4)]
+
+  return (
+    <div className="chessboard" aria-label={`Tablero de ajedrez, orientación de ${orientation}`}>
+      {ranks.map((rank, visualRow) =>
+        files.map((file, visualColumn) => {
+          const row = orientation === 'white' ? visualRow : 7 - visualRow
+          const column = orientation === 'white' ? visualColumn : 7 - visualColumn
+          const piece = rows[row][column]
+          const square = `${file}${rank}`
+          const isLight = (visualRow + visualColumn) % 2 === 0
+          const classNames = [
+            'board-square',
+            isLight ? 'board-square--light' : 'board-square--dark',
+            playedSquares.includes(square) ? 'board-square--played' : '',
+            bestSquares.includes(square) ? 'board-square--best' : '',
+          ].filter(Boolean).join(' ')
+
+          return (
+            <div className={classNames} key={square} aria-label={square}>
+              {visualColumn === 0 && <span className="rank-label">{rank}</span>}
+              {visualRow === 7 && <span className="file-label">{file}</span>}
+              {piece && (
+                <span className={`piece piece--${piece.color}`}>
+                  {pieceSymbols[`${piece.color}${piece.type}`]}
+                </span>
+              )}
+              {bestSquares[1] === square && <span className="best-marker">Mejor</span>}
+            </div>
+          )
+        }),
+      )}
+    </div>
+  )
+}
+
+export default function GameReview({
+  analysis,
+  username,
+  initialPly,
+  onClose,
+}: GameReviewProps) {
+  const isWhite = analysis.white.username.toLocaleLowerCase() === username.toLocaleLowerCase()
+  const playerColor = isWhite ? 'white' : 'black'
+  const userMoves = analysis.moves.filter((move) => move.color === playerColor)
+  const errors = userMoves.filter((move) =>
+    ['inaccuracy', 'mistake', 'blunder'].includes(move.verdict),
+  )
+  const firstIndex = Math.max(
+    0,
+    initialPly
+      ? analysis.moves.findIndex((move) => move.ply === initialPly)
+      : analysis.moves.findIndex((move) => errors.some((error) => error.ply === move.ply)),
+  )
+  const [moveIndex, setMoveIndex] = useState(firstIndex)
+  const [showAfter, setShowAfter] = useState(false)
+  const [orientation, setOrientation] = useState<'white' | 'black'>(playerColor)
+  const currentMove = analysis.moves[moveIndex]
+  const lesson = explainMove(currentMove)
+  const playedSan = currentMove.san
+  const bestMoveSan = uciToSan(currentMove.fenBefore, currentMove.bestMove)
+  const displayedFen = showAfter ? currentMove.fenAfter : currentMove.fenBefore
+  const isMyMove = currentMove.color === playerColor
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') onClose()
+      if (event.key === 'ArrowLeft') {
+        setMoveIndex((index) => Math.max(0, index - 1))
+        setShowAfter(false)
+      }
+      if (event.key === 'ArrowRight') {
+        setMoveIndex((index) => Math.min(analysis.moves.length - 1, index + 1))
+        setShowAfter(false)
+      }
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [analysis.moves.length, onClose])
+
+  function selectMove(index: number) {
+    setMoveIndex(index)
+    setShowAfter(false)
+  }
+
+  return (
+    <div className="review-overlay" role="dialog" aria-modal="true" aria-labelledby="review-title">
+      <div className="review-panel">
+        <header className="review-header">
+          <div>
+            <span className="eyebrow review-eyebrow">REVISIÓN GUIADA</span>
+            <h2 id="review-title">{analysis.white.username} vs {analysis.black.username}</h2>
+            <p>{analysis.engine} · profundidad {analysis.depth} · análisis local</p>
+          </div>
+          <button className="review-close" type="button" onClick={onClose} aria-label="Cerrar revisión">
+            ×
+          </button>
+        </header>
+
+        <div className="review-layout">
+          <div className="board-column">
+            <div className="board-toolbar">
+              <div className="evaluation-chip">
+                <strong>{evaluationText(currentMove.evaluationBefore)}</strong>
+                <span>antes</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setOrientation((value) => value === 'white' ? 'black' : 'white')}
+              >
+                ↻ Girar tablero
+              </button>
+            </div>
+
+            <ChessBoard
+              fen={displayedFen}
+              orientation={orientation}
+              playedMove={showAfter ? currentMove.uci : undefined}
+              bestMove={showAfter ? undefined : currentMove.bestMove}
+            />
+
+            <div className="board-controls">
+              <button
+                type="button"
+                onClick={() => selectMove(Math.max(0, moveIndex - 1))}
+                disabled={moveIndex === 0}
+                aria-label="Movimiento anterior"
+              >
+                ←
+              </button>
+              <button
+                type="button"
+                className={!showAfter ? 'active' : ''}
+                onClick={() => setShowAfter(false)}
+              >
+                Posición anterior
+              </button>
+              <button
+                type="button"
+                className={showAfter ? 'active' : ''}
+                onClick={() => setShowAfter(true)}
+              >
+                Jugada realizada
+              </button>
+              <button
+                type="button"
+                onClick={() => selectMove(Math.min(analysis.moves.length - 1, moveIndex + 1))}
+                disabled={moveIndex === analysis.moves.length - 1}
+                aria-label="Movimiento siguiente"
+              >
+                →
+              </button>
+            </div>
+
+            <div className="move-timeline" aria-label="Movimientos de la partida">
+              {analysis.moves.map((move, index) => (
+                <button
+                  key={move.ply}
+                  type="button"
+                  className={[
+                    index === moveIndex ? 'selected' : '',
+                    move.color === 'black' ? 'move-black' : '',
+                    errors.some((error) => error.ply === move.ply) ? `has-error verdict--${move.verdict}` : '',
+                  ].filter(Boolean).join(' ')}
+                  onClick={() => selectMove(index)}
+                  title={`${move.moveNumber}${move.color === 'black' ? '…' : '.'} ${move.san}`}
+                >
+                  {move.moveNumber}{move.color === 'black' ? '…' : '.'} {move.san}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <aside className="lesson-column">
+            <div className={`verdict-card verdict-card--${currentMove.verdict}`}>
+              <span className={`verdict verdict--${currentMove.verdict}`}>
+                {verdictLabels[currentMove.verdict]}
+              </span>
+              <span>{isMyMove ? 'Tu jugada' : 'Jugada rival'}</span>
+              <h3>
+                {currentMove.moveNumber}{currentMove.color === 'black' ? '…' : '.'} {playedSan}
+              </h3>
+              <p>Pérdida: <strong>{(currentMove.centipawnLoss / 100).toFixed(2)} peones</strong></p>
+            </div>
+
+            <div className="best-move-card">
+              <span>Stockfish recomienda</span>
+              <strong>{bestMoveSan}</strong>
+              <button type="button" onClick={() => setShowAfter(false)}>
+                Ver en el tablero
+              </button>
+              <code>{currentMove.principalVariation || currentMove.bestMove}</code>
+            </div>
+
+            <section className="lesson-card">
+              <span>POR QUÉ IMPORTA</span>
+              <h3>{lesson.title}</h3>
+              <p>{lesson.problem}</p>
+              <div>
+                <h4>Cómo mejorar</h4>
+                <p>{lesson.recommendation}</p>
+              </div>
+              <div>
+                <h4>Entrena esta posición</h4>
+                <p>{lesson.exercise}</p>
+              </div>
+            </section>
+
+            {errors.length > 0 && (
+              <div className="review-error-nav">
+                <span>{errors.length} errores tuyos</span>
+                {errors.map((move) => (
+                  <button
+                    key={move.ply}
+                    type="button"
+                    className={move.ply === currentMove.ply ? 'active' : ''}
+                    onClick={() => selectMove(move.ply - 1)}
+                  >
+                    {move.moveNumber}{move.color === 'black' ? '…' : '.'} {move.san}
+                  </button>
+                ))}
+              </div>
+            )}
+          </aside>
+        </div>
+      </div>
+    </div>
+  )
+}

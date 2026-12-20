@@ -53,6 +53,9 @@ export function assessMove({
     san: move.san,
     uci: `${move.from}${move.to}${move.promotion ?? ''}`,
     bestMove: best.bestMove,
+    principalVariation: best.pv,
+    fenBefore: move.before,
+    fenAfter: move.after,
     evaluationBefore,
     evaluationAfter,
     centipawnLoss,
@@ -139,6 +142,7 @@ export async function analyzeGame(
 
   return {
     id: gameId(game),
+    pgn: game.pgn,
     gameUrl: game.url,
     endTime: game.end_time,
     timeControl: game.time_control,

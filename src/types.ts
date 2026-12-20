@@ -32,6 +32,9 @@ export interface MoveAssessment {
   san: string
   uci: string
   bestMove: string
+  principalVariation: string
+  fenBefore: string
+  fenAfter: string
   evaluationBefore: number
   evaluationAfter: number
   centipawnLoss: number
@@ -51,6 +54,7 @@ export interface PlayerSummary {
 
 export interface GameAnalysis {
   id: string
+  pgn: string
   gameUrl: string
   endTime: number
   timeControl: string

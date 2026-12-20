@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { analyzeGame, analysisIdForGame } from './lib/analyze'
 import { fetchRecentGames } from './lib/chessCom'
 import { StockfishClient } from './lib/stockfish'
+import GameReview from './components/GameReview'
 import {
   clearAnalysisCache,
   countCachedAnalyses,
@@ -92,9 +93,11 @@ function resultTone(result: string): string {
 function ResultCard({
   analysis,
   username,
+  onReview,
 }: {
   analysis: GameAnalysis
   username: string
+  onReview: (analysis: GameAnalysis, ply?: number) => void
 }) {
   const player = playerFor(analysis, username)
   const playerColor =
@@ -157,6 +160,10 @@ function ResultCard({
         </div>
       </div>
 
+      <button className="open-review-button" type="button" onClick={() => onReview(analysis)}>
+        Abrir revisión guiada <span>→</span>
+      </button>
+
       <details className="move-details">
         <summary>
           Revisar momentos clave
@@ -176,10 +183,17 @@ function ResultCard({
                   </span>
                 </div>
                 <p>
-                  Mejoría sugerida: <code>{move.bestMove}</code> · pérdida de{' '}
+                  Mejora sugerida: <code>{move.bestMove}</code> · pérdida de{' '}
                   <strong>{(move.centipawnLoss / 100).toFixed(1)}</strong>{' '}
                   peones
                 </p>
+                <button
+                  className="review-move-button"
+                  type="button"
+                  onClick={() => onReview(analysis, move.ply)}
+                >
+                  Ver explicación y tablero
+                </button>
               </li>
             ))}
           </ol>
@@ -207,6 +221,7 @@ export default function App() {
   const [running, setRunning] = useState(false)
   const [progress, setProgress] = useState<AnalysisProgress>(INITIAL_PROGRESS)
   const [cacheCount, setCacheCount] = useState(getInitialCacheCount)
+  const [review, setReview] = useState<{ analysis: GameAnalysis; ply?: number } | null>(null)
   const abortRef = useRef<AbortController | null>(null)
 
   useEffect(() => () => abortRef.current?.abort(), [])
@@ -466,7 +481,12 @@ export default function App() {
             </div>
             <div className="results-grid">
               {results.map((analysis) => (
-                <ResultCard key={analysis.id} analysis={analysis} username={username} />
+                <ResultCard
+                  key={analysis.id}
+                  analysis={analysis}
+                  username={username}
+                  onReview={(selectedAnalysis, ply) => setReview({ analysis: selectedAnalysis, ply })}
+                />
               ))}
             </div>
           </section>
@@ -496,6 +516,15 @@ export default function App() {
         <p>Aplicación independiente. No está afiliada a Chess.com. Stockfish se publica bajo GPL-3.0.</p>
         <a href="https://www.chess.com" target="_blank" rel="noreferrer">Chess.com ↗</a>
       </footer>
+
+      {review && (
+        <GameReview
+          analysis={review.analysis}
+          username={username}
+          initialPly={review.ply}
+          onClose={() => setReview(null)}
+        />
+      )}
     </div>
   )
 }

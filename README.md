@@ -7,6 +7,8 @@ Aplicación web con **React, TypeScript y Vite** que consulta partidas públicas
 - Busca hasta 10 partidas recientes del archivo público de un usuario de Chess.com.
 - Analiza las posiciones con Stockfish 19 Lite a profundidad 9.
 - Muestra precisión aproximada, pérdida media, imprecisiones, errores y errores graves.
+- Incluye una revisión guiada con tablero, línea principal, mejor jugada, navegación y explicación de cada error.
+- Compara la posición anterior con la jugada realizada y propone un ejercicio concreto para entrenarla.
 - Informa el progreso por posición y partida sin bloquear la interfaz.
 - Guarda hasta 60 análisis en `localStorage` durante 120 días para no repetirlos.
 - Permite cancelar el análisis y borrar la caché local.
@@ -53,7 +55,7 @@ Para modo continuo:
 npm run test:watch
 ```
 
-La suite cubre paginación y límite de partidas, errores de red/CORS, clasificación de pérdidas, perspectiva de evaluación y lectura de mensajes UCI.
+La suite cubre paginación y límite de partidas, errores de red/CORS, clasificación de pérdidas, perspectiva de evaluación, lectura UCI y generación de lecciones.
 
 ## Verificación y build de producción
 
@@ -105,11 +107,14 @@ La UI distingue errores `404`, `429`, problemas HTTP, respuestas inválidas y fa
 ```text
 src/
   App.tsx                 UI y orquestación
+  components/
+    GameReview.tsx        tablero y revisión guiada
   lib/
     chessCom.ts           API pública y errores
     stockfish.ts          protocolo UCI sobre Web Worker
     analyze.ts            PGN, posiciones, métricas y resúmenes
     storage.ts            caché versionada en localStorage
+    review.ts             explicación y conversión de jugadas UCI/SAN
 scripts/
   copy-stockfish.mjs     copia los archivos estáticos del motor
 ```

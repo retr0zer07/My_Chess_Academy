@@ -1,8 +1,11 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import App from './App'
+import { beforeEach } from 'vitest'
 
 describe('App', () => {
+  beforeEach(() => localStorage.clear())
+
   it('shows the primary workflow and validates the username', async () => {
     render(<App />)
 
