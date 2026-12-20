@@ -128,7 +128,9 @@ function ResultCard({
             {resultTone(player.result)}
           </span>
           <h3>
-            {analysis.white.username} <span>vs</span> {analysis.black.username}
+            <button type="button" className="game-title-button" onClick={() => onReview(analysis)}>
+              {analysis.white.username} <span>vs</span> {analysis.black.username}
+            </button>
           </h3>
           <p>
             {formatDate(analysis.endTime)} ·{' '}

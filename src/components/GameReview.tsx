@@ -1,5 +1,5 @@
 import { Chess } from 'chess.js'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { explainMove, uciToSan } from '../lib/review'
 import type { GameAnalysis, MoveAssessment } from '../types'
 
@@ -104,6 +104,7 @@ export default function GameReview({
   const [moveIndex, setMoveIndex] = useState(firstIndex)
   const [viewMode, setViewMode] = useState<'before' | 'played' | 'best'>('before')
   const [orientation, setOrientation] = useState<'white' | 'black'>(playerColor)
+  const moveListRef = useRef<HTMLElement>(null)
   const currentMove = analysis.moves[moveIndex]
   const lesson = explainMove(currentMove)
   const playedSan = currentMove.san
@@ -145,10 +146,31 @@ export default function GameReview({
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [analysis.moves.length, onClose])
 
+  useEffect(() => {
+    const selected = moveListRef.current?.querySelector<HTMLButtonElement>('.move-entry--selected')
+    const list = moveListRef.current?.querySelector<HTMLElement>('.move-list')
+    if (!selected || !list) return
+    const top = selected.offsetTop
+    const bottom = top + selected.offsetHeight
+    if (top < list.scrollTop) list.scrollTop = top
+    if (bottom > list.scrollTop + list.clientHeight) {
+      list.scrollTop = bottom - list.clientHeight
+    }
+  }, [moveIndex])
+
   function selectMove(index: number) {
     setMoveIndex(index)
     setViewMode('before')
   }
+
+  const moveRows = Array.from(
+    { length: Math.ceil(analysis.moves.length / 2) },
+    (_, index) => ({
+      number: index + 1,
+      white: analysis.moves[index * 2],
+      black: analysis.moves[index * 2 + 1],
+    }),
+  )
 
   return (
     <div className="review-overlay" role="dialog" aria-modal="true" aria-labelledby="review-title">
@@ -165,6 +187,52 @@ export default function GameReview({
         </header>
 
         <div className="review-layout">
+          <aside className="move-navigator" ref={moveListRef} aria-label="Lista de movimientos">
+            <div className="move-navigator__heading">
+              <div>
+                <span>PARTIDA</span>
+                <strong>{analysis.moves.length} jugadas</strong>
+              </div>
+              <span className="move-navigator__legend">
+                <i /> Tus errores
+              </span>
+            </div>
+            <div className="move-list">
+              {moveRows.map((row) => (
+                <div className="move-list-row" key={row.number}>
+                  <span className="move-list-number">{row.number}.</span>
+                  {[row.white, row.black].map((move) =>
+                    move ? (
+                      <button
+                        key={move.ply}
+                        type="button"
+                        className={[
+                          'move-entry',
+                          move.ply - 1 === moveIndex ? 'move-entry--selected' : '',
+                          move.color === playerColor &&
+                          ['inaccuracy', 'mistake', 'blunder'].includes(move.verdict)
+                            ? `move-entry--${move.verdict}`
+                            : '',
+                        ].filter(Boolean).join(' ')}
+                        onClick={() => selectMove(move.ply - 1)}
+                        title={`${move.moveNumber}${move.color === 'black' ? '…' : '.'} ${move.san} — ${verdictLabels[move.verdict]}`}
+                      >
+                        <span>{move.san}</span>
+                        {move.color === playerColor && move.verdict === 'blunder' ? (
+                          <b aria-label="Error grave">??</b>
+                        ) : move.color === playerColor && move.verdict === 'mistake' ? (
+                          <b aria-label="Error">?</b>
+                        ) : move.color === playerColor && move.verdict === 'inaccuracy' ? (
+                          <b aria-label="Imprecisión">!</b>
+                        ) : null}
+                      </button>
+                    ) : <span className="move-entry move-entry--empty" key={`empty-${row.number}`} />,
+                  )}
+                </div>
+              ))}
+            </div>
+          </aside>
+
           <div className="board-column">
             <div className="board-toolbar">
               <div className="evaluation-chip">
@@ -226,24 +294,6 @@ export default function GameReview({
               </button>
             </div>
 
-            <div className="move-timeline" aria-label="Movimientos de la partida">
-              {analysis.moves.map((move, index) => (
-                <button
-                  key={move.ply}
-                  type="button"
-                  className={[
-                    index === moveIndex ? 'selected' : '',
-                    move.color === 'black' ? 'move-black' : '',
-                    errors.some((error) => error.ply === move.ply) ? `has-error verdict--${move.verdict}` : '',
-                  ].filter(Boolean).join(' ')}
-                  onClick={() => selectMove(index)}
-                  title={`${move.moveNumber}${move.color === 'black' ? '…' : '.'} ${move.san}`}
-                >
-                  {move.verdict === 'blunder' ? <b className="error-symbol">??</b> : move.verdict === 'mistake' ? <b className="error-symbol">?</b> : null}
-                  {move.moveNumber}{move.color === 'black' ? '…' : '.'} {move.san}
-                </button>
-              ))}
-            </div>
           </div>
 
           <aside className="lesson-column">
