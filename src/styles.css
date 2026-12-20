@@ -729,6 +729,7 @@ h1 em {
 .turn-badge.active { color: #ceb977; }
 
 .play-board {
+  position: relative;
   width: 100%;
   aspect-ratio: 1;
   display: grid;
@@ -767,6 +768,34 @@ h1 em {
   border: 5px solid rgba(38, 62, 40, .48);
   border-radius: 50%;
 }
+.moving-piece {
+  position: absolute;
+  z-index: 4;
+  width: 12.5%;
+  height: 12.5%;
+  padding: 1.1%;
+  left: var(--from-left);
+  top: var(--from-top);
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 3px rgba(27, 22, 14, .38));
+  animation: move-chess-piece 520ms cubic-bezier(.2, .76, .25, 1) forwards;
+}
+.moving-piece svg { width: 100%; height: 100%; }
+.last-move-callout {
+  padding: 15px 18px;
+  color: #d8ddcf;
+  background: linear-gradient(110deg, rgba(199, 173, 103, .1), #172a20 55%);
+  border: 1px solid #5b6349;
+  border-radius: 5px;
+  animation: reveal-last-move 500ms ease-out both;
+}
+.last-move-callout > span { color: #c7ad67; font-size: 8px; font-weight: 700; letter-spacing: 1px; }
+.last-move-callout strong { display: inline-block; margin-left: 10px; color: #eadcaa; font-family: 'Playfair Display', Georgia, serif; font-size: 20px; }
+.last-move-callout p { margin: 6px 0 0; color: #91a397; font-size: 9px; }
+.last-move-callout b { color: #d7ddce; }
+.play-move-row--latest { margin: 0 -6px; padding: 0 6px; background: rgba(199, 173, 103, .08); animation: highlight-move 700ms ease-out; }
 
 .game-sidebar { display: grid; gap: 12px; }
 .game-state, .play-moves, .play-tip {
@@ -801,6 +830,19 @@ h1 em {
 .play-tip { border-color: #4a5b42; background: #1a2d21; }
 
 @keyframes pulse { 50% { opacity: .45; } }
+@keyframes move-chess-piece {
+  0% { left: var(--from-left); top: var(--from-top); transform: scale(.96); }
+  70% { left: var(--to-left); top: var(--to-top); transform: scale(1.08); }
+  100% { left: var(--to-left); top: var(--to-top); transform: scale(1); }
+}
+@keyframes reveal-last-move {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes highlight-move {
+  0% { background: rgba(199, 173, 103, .3); }
+  100% { background: rgba(199, 173, 103, .08); }
+}
 
 .training-plan { padding: 5px 0 30px; }
 .training-hero {
@@ -1951,4 +1993,5 @@ h1 em { color: #d4c18b; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition-duration: .01ms !important; }
+  .moving-piece, .last-move-callout, .play-move-row--latest { animation: none !important; }
 }

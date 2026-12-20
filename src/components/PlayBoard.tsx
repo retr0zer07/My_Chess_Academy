@@ -12,6 +12,7 @@ import {
 } from '../lib/play'
 import type { Move } from 'chess.js'
 import type { Square } from 'chess.js'
+import type { CSSProperties } from 'react'
 
 function PlayableBoard({
   fen,
@@ -39,6 +40,24 @@ function PlayableBoard({
   const ranks = orientation === 'white'
     ? ['8', '7', '6', '5', '4', '3', '2', '1']
     : ['1', '2', '3', '4', '5', '6', '7', '8']
+  const [animationDone, setAnimationDone] = useState(false)
+
+  useEffect(() => {
+    setAnimationDone(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false)
+  }, [lastMove?.lan])
+
+  function squarePosition(square?: string): { left: string; top: string } | undefined {
+    if (!square) return undefined
+    const file = files.indexOf(square[0])
+    const rank = ranks.indexOf(square[1])
+    return { left: `${file * 12.5}%`, top: `${rank * 12.5}%` }
+  }
+
+  const animationFrom = squarePosition(lastMove?.from)
+  const animationTo = squarePosition(lastMove?.to)
+  const AnimatedPiece = lastMove
+    ? defaultPieces[`${lastMove.color}${lastMove.piece.toUpperCase()}`]
+    : undefined
 
   return (
     <div className={`play-board ${disabled ? 'play-board--disabled' : ''}`}>
@@ -50,6 +69,8 @@ function PlayableBoard({
           const square = `${file}${rank}`
           const isLight = (visualRow + visualColumn) % 2 === 0
           const isLast = lastMove && [lastMove.from, lastMove.to].includes(square as Square)
+          const isAnimatedDestination =
+            lastMove?.to === square && !animationDone
           const isLegal = destinations.includes(square)
           return (
             <button
@@ -68,7 +89,7 @@ function PlayableBoard({
             >
               {visualColumn === 0 && <span className="rank-label">{rank}</span>}
               {visualRow === 7 && <span className="file-label">{file}</span>}
-              {piece && (() => {
+              {piece && !isAnimatedDestination && (() => {
                 const Piece = defaultPieces[`${piece.color}${piece.type.toUpperCase()}`]
                 return Piece ? <span className="piece-svg">{Piece({ svgStyle: { display: 'block' } })}</span> : null
               })()}
@@ -76,6 +97,21 @@ function PlayableBoard({
             </button>
           )
         }),
+      )}
+      {lastMove && AnimatedPiece && animationFrom && animationTo && !animationDone && (
+        <span
+          className="moving-piece"
+          key={lastMove.lan}
+          style={{
+            '--from-left': animationFrom.left,
+            '--from-top': animationFrom.top,
+            '--to-left': animationTo.left,
+            '--to-top': animationTo.top,
+          } as CSSProperties}
+          onAnimationEnd={() => setAnimationDone(true)}
+        >
+          {AnimatedPiece({ svgStyle: { display: 'block' } })}
+        </span>
       )}
     </div>
   )
@@ -262,6 +298,13 @@ export default function PlayBoard() {
             <strong>{gameStatus(game, resigned, color)}</strong>
             <p>Selecciona una pieza y pulsa una de las casillas con punto.</p>
           </div>
+          {lastMove && (
+            <div className="last-move-callout" key={lastMove.lan}>
+              <span>ÚLTIMA JUGADA</span>
+              <strong>{lastMove.san}</strong>
+              <p>{lastMove.color === 'w' ? 'Blancas' : 'Negras'} movió de <b>{lastMove.from}</b> a <b>{lastMove.to}</b>.</p>
+            </div>
+          )}
           {error && <p className="message message--error" role="alert">{error}</p>}
           <div className="play-moves">
             <div className="play-moves__heading"><strong>Jugada a jugada</strong><span>{history.length} movimientos</span></div>
@@ -269,7 +312,7 @@ export default function PlayBoard() {
               <p className="empty-moves">La partida comenzará con tu primer movimiento.</p>
             ) : (
               moveRows.map((row) => (
-                <div className="play-move-row" key={row.number}>
+                <div className={`play-move-row ${row.white === lastMove || row.black === lastMove ? 'play-move-row--latest' : ''}`} key={row.number}>
                   <span>{row.number}.</span>
                   <strong>{row.white?.san ?? ''}</strong>
                   <strong>{row.black?.san ?? ''}</strong>
