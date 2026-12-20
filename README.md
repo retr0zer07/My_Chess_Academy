@@ -79,11 +79,9 @@ El hosting debe servir `.wasm` con `application/wasm` y los archivos JavaScript 
 
 ### GitHub Pages
 
-```bash
-npm run build
-```
+El repositorio incluye `.github/workflows/deploy-pages.yml`. En **Settings → Pages → Build and deployment**, selecciona **GitHub Actions**. Cada push a `main` compilará la app y publicará `dist/` automáticamente.
 
-Publica `dist/` con GitHub Actions. Vite usa rutas relativas (`base: './'`), así que también funciona bajo la URL de un repositorio.
+Vite usa rutas relativas (`base: './'`), así que el despliegue funciona bajo la URL del repositorio. No configures la rama como fuente directa: Pages solo debe publicar el artefacto generado.
 
 ## CORS y red
 
