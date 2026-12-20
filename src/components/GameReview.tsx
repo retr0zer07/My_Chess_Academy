@@ -425,7 +425,12 @@ export default function GameReview({
               <h3>
                 {currentMove.moveNumber}{currentMove.color === 'black' ? '…' : '.'} {playedSan}
               </h3>
-              <p>Pérdida: <strong>{(currentMove.centipawnLoss / 100).toFixed(2)} peones</strong></p>
+              <p>
+                Pérdida práctica:{' '}
+                <strong>{Math.round(currentMove.qualityDrop * 100)}%</strong>
+                {' · '}
+                {(currentMove.centipawnLoss / 100).toFixed(2)} puntos
+              </p>
             </div>
 
             <div className="best-move-card">

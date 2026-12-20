@@ -23,6 +23,9 @@ function assessment(fen: string, san: string, uci: string): MoveAssessment {
     fenAfter: move.after,
     evaluationBefore: 20,
     evaluationAfter: -250,
+    expectedBefore: 0.56,
+    expectedAfter: 0.2,
+    qualityDrop: 0.36,
     mateBefore: null,
     mateAfter: null,
     centipawnLoss: 270,
@@ -87,5 +90,23 @@ describe('move review', () => {
     const lesson = explainMove(move)
     expect(lesson.category).toBe('king-safety')
     expect(lesson.title).toContain('en vez de Ka2')
+  })
+
+  it('avoids calling a recapturable pawn a material gain', () => {
+    const position = new Chess()
+    for (const uci of ['e2e4', 'd7d5']) {
+      position.move({
+        from: uci.slice(0, 2),
+        to: uci.slice(2, 4),
+      })
+    }
+    const move = assessment(position.fen(), '', 'c2c3')
+    move.bestMove = 'e4d5'
+    move.principalVariation = 'e4d5 d8d5'
+    move.responseLine = 'd8d5'
+    move.verdict = 'mistake'
+    move.qualityDrop = 0.16
+    const lesson = explainMove(move)
+    expect(lesson.category).not.toBe('missed-capture')
   })
 })

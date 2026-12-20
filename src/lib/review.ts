@@ -98,6 +98,43 @@ function bestMove(fen: string, uci: string): Move | undefined {
   return playUciLine(fen, uci, 1)[0]
 }
 
+function materialBalance(fen: string): number {
+  return new Chess(fen)
+    .board()
+    .flat()
+    .reduce(
+      (balance, piece) =>
+        piece
+          ? balance + pieceValues[piece.type] * (piece.color === 'w' ? 1 : -1)
+          : balance,
+      0,
+    )
+}
+
+function netMaterialForMover(
+  fen: string,
+  line: string,
+  moverColor: MoveAssessment['color'],
+): number {
+  const before = materialBalance(fen)
+  const chess = new Chess(fen)
+  for (const uci of line.trim().split(/\s+/).slice(0, 6)) {
+    if (!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci)) break
+    try {
+      chess.move({
+        from: uci.slice(0, 2),
+        to: uci.slice(2, 4),
+        promotion: uci[4],
+      })
+    } catch {
+      break
+    }
+  }
+  const after = materialBalance(chess.fen())
+  const swing = after - before
+  return moverColor === 'white' ? swing : -swing
+}
+
 function formatMate(distance: number): string {
   const moves = Math.max(1, Math.abs(distance))
   return `mate en ${moves}`
@@ -112,6 +149,11 @@ export function explainMove(move: MoveAssessment): MoveLesson {
   const responseSan = opponentReply?.san ?? '—'
   const bestLineSan = lineToSan(move.fenBefore, move.principalVariation)
   const actual = bestMove(move.fenBefore, move.uci)
+  const bestLineMaterialGain = netMaterialForMover(
+    move.fenBefore,
+    move.principalVariation,
+    move.color,
+  )
 
   let category: LessonCategory = 'position'
   let title = 'Concede actividad y ventajas prácticas'
@@ -124,7 +166,22 @@ export function explainMove(move: MoveAssessment): MoveLesson {
   let exercise =
     `Encuentra ${bestMoveSan} sin mirar la línea. Después explica qué amenaza crea o qué problema evita.`
 
-  if (move.mateAfter !== null && move.mateAfter < 0) {
+  if (move.verdict === 'excellent' || move.verdict === 'good') {
+    category = 'accurate'
+    title = move.uci === move.bestMove
+      ? `${move.san} coincide con la primera opción`
+      : `${move.san} es una alternativa plenamente jugable`
+    problem =
+      move.uci === move.bestMove
+        ? 'La jugada coincide con la recomendación principal del motor.'
+        : `Stockfish prefiere ${bestMoveSan}, pero la diferencia práctica es pequeña y no justifica llamar error a ${move.san}.`
+    consequence =
+      `La pérdida práctica estimada es de ${Math.round(move.qualityDrop * 100)}%. En esta profundidad puede ser una preferencia del motor, no una refutación.`
+    recommendation =
+      'Conserva tu plan y usa la diferencia para comparar criterios. No corrijas una jugada buena solo porque otra variante evalúe unos centipeones mejor.'
+    exercise =
+      `Explica qué problema resuelve ${move.san}; después compara con ${bestMoveSan} sin asumir que una sola opción es obligatoria.`
+  } else if (move.mateAfter !== null && move.mateAfter < 0) {
     category = 'mate'
     const reply = opponentReply ? ` La primera jugada es ${opponentReply.san}.` : ''
     title = `Permites ${formatMate(move.mateAfter)}`
@@ -183,13 +240,14 @@ export function explainMove(move: MoveAssessment): MoveLesson {
   } else if (
     recommended?.captured &&
     !actual?.captured &&
-    pieceValues[recommended.captured] >= 1
+    pieceValues[recommended.captured] >= 1 &&
+    bestLineMaterialGain >= 0.75
   ) {
     category = 'missed-capture'
     const target = pieceNames[recommended.captured]
     title = `No captura el ${target} disponible`
     problem =
-      `${bestMoveSan} gana material al capturar un ${target} en ${recommended.to}, mientras ${move.san} deja pasar esa oportunidad.`
+      `${bestMoveSan} captura un ${target} en ${recommended.to}. Tras las respuestas de la línea principal, el material neto mejora aproximadamente ${bestLineMaterialGain.toFixed(1)} punto(s), mientras ${move.san} deja pasar esa oportunidad.`
     consequence =
       `La captura recomendada cambia la evaluación a tu favor antes de que el rival pueda consolidarse.`
     recommendation =
@@ -279,13 +337,25 @@ export function explainMove(move: MoveAssessment): MoveLesson {
       'Activa primero el rey y la pieza peor colocada. Busca casillas de entrada, peones pasados y zugzwang antes de defender de forma pasiva.'
     exercise =
       `Compara ${move.san} con ${bestMoveSan}: identifica qué pieza queda más activa y qué casilla deja de estar disponible al rival.`
-  } else if (move.centipawnLoss <= 8 && move.verdict === 'excellent') {
-    category = 'accurate'
-    title = `${move.san} mantiene la mejor evaluación`
-    problem = 'Esta jugada coincide con el plan principal y no entrega una ventaja táctica ni material.'
-    consequence = `${bestMoveSan} es de la misma calidad o la alternativa preferida por el motor.`
-    recommendation = 'Conserva el hábito: después de calcular tu plan, comprueba una vez más amenazas, capturas y seguridad del rey.'
-    exercise = 'Explica con una frase qué objetivo cumple esta jugada y cuál sería la respuesta más incómoda del rival.'
+  } else if (
+    move.verdict === 'inaccuracy' &&
+    move.qualityDrop < 0.08 &&
+    !opponentReply?.captured &&
+    !opponentReply?.san.includes('+') &&
+    !opponentReply?.san.includes('#')
+  ) {
+    category = 'position'
+    title = `${move.san} pierde algo de precisión`
+    problem =
+      `La posición no muestra una refutación inmediata demostrable. ${bestMoveSan} conserva una valoración ligeramente mejor; con la profundidad actual, ${move.san} sigue siendo jugable.`
+    consequence =
+      responseSan === '—'
+        ? 'La diferencia pertenece al plan y a la coordinación, no a material o mate inmediato.'
+        : `Una respuesta exigente es ${responseSan}, pero no demuestra por sí sola que la jugada sea mala.`
+    recommendation =
+      'Revisa si podías mejorar la actividad o prevenir el plan rival. Evita etiquetar esta imprecisión como blunder: aquí conviene estudiar alternativas, no memorizar una única jugada.'
+    exercise =
+      `Compara ${move.san} con ${bestMoveSan} y enumera una ventaja concreta de cada una.`
   }
 
   if (move.verdict === 'blunder' && category !== 'mate') {

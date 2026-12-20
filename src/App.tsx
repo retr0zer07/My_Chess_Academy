@@ -569,7 +569,7 @@ export default function App() {
                   ? `Posición ${progress.currentPosition} de ${progress.totalPositions} · Stockfish profundiza en el tablero`
                   : 'Los análisis nuevos se guardan automáticamente'}
               </span>
-              <span>Stockfish 19 Lite · profundidad 9</span>
+              <span>Stockfish 19 Lite · profundidad 12</span>
             </div>
           </section>
         )}

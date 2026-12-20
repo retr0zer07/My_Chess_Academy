@@ -5,10 +5,10 @@ import { assessMove, verdictForLoss } from './analyze'
 describe('move assessment', () => {
   it.each([
     [0, 'excellent'],
-    [59, 'good'],
+    [20, 'excellent'],
     [60, 'inaccuracy'],
-    [120, 'mistake'],
-    [300, 'blunder'],
+    [140, 'mistake'],
+    [400, 'blunder'],
   ] as const)('classifies a loss of %i centipawns as %s', (loss, verdict) => {
     expect(verdictForLoss(loss)).toBe(verdict)
   })
@@ -28,8 +28,14 @@ describe('move assessment', () => {
     expect(assessment.evaluationAfter).toBe(-5)
     expect(assessment.centipawnLoss).toBe(40)
     expect(assessment.verdict).toBe('good')
+    expect(assessment.expectedBefore).toBeGreaterThan(assessment.expectedAfter)
+    expect(assessment.qualityDrop).toBeCloseTo(0.055, 2)
     expect(assessment.fenBefore).toBe(move.before)
     expect(assessment.fenAfter).toBe(move.after)
     expect(assessment.principalVariation).toBe('e2e4')
+  })
+
+  it('does not punish a small engine difference in a won position', () => {
+    expect(verdictForLoss(100, 800, 700)).toBe('excellent')
   })
 })

@@ -11,7 +11,7 @@ import type {
 import { StockfishClient, type PositionEvaluation } from './stockfish'
 
 export const ENGINE_NAME = 'Stockfish 19 Lite'
-export const ANALYSIS_DEPTH = 9
+export const ANALYSIS_DEPTH = 12
 export const MAX_PLIES = 180
 
 export interface GameProgress {
@@ -27,11 +27,25 @@ interface AssessOptions {
   after: PositionEvaluation
 }
 
-export function verdictForLoss(loss: number): MoveVerdict {
-  if (loss >= 300) return 'blunder'
-  if (loss >= 120) return 'mistake'
-  if (loss >= 60) return 'inaccuracy'
-  if (loss <= 12) return 'excellent'
+export function expectedScore(score: number): number {
+  if (Math.abs(score) >= 90_000) return score > 0 ? 1 : 0
+  return 1 / (1 + Math.exp(-score / 180))
+}
+
+export function verdictForLoss(
+  loss: number,
+  evaluationBefore = 0,
+  evaluationAfter = evaluationBefore - loss,
+): MoveVerdict {
+  if (loss <= 0) return 'excellent'
+  const qualityDrop = Math.max(
+    0,
+    expectedScore(evaluationBefore) - expectedScore(evaluationAfter),
+  )
+  if (qualityDrop >= 0.22) return 'blunder'
+  if (qualityDrop >= 0.14) return 'mistake'
+  if (qualityDrop >= 0.07) return 'inaccuracy'
+  if (loss <= 20 || qualityDrop <= 0.015) return 'excellent'
   return 'good'
 }
 
@@ -44,6 +58,9 @@ export function assessMove({
   const evaluationBefore = best.score
   const evaluationAfter = -after.score
   const centipawnLoss = Math.max(0, Math.min(100_000, evaluationBefore - evaluationAfter))
+  const expectedBefore = expectedScore(evaluationBefore)
+  const expectedAfter = expectedScore(evaluationAfter)
+  const qualityDrop = Math.max(0, expectedBefore - expectedAfter)
   const color: PlayerColor = move.color === 'w' ? 'white' : 'black'
 
   return {
@@ -59,10 +76,13 @@ export function assessMove({
     fenAfter: move.after,
     evaluationBefore,
     evaluationAfter,
+    expectedBefore,
+    expectedAfter,
+    qualityDrop,
     mateBefore: best.mate,
     mateAfter: after.mate === null ? null : -after.mate,
     centipawnLoss,
-    verdict: verdictForLoss(centipawnLoss),
+    verdict: verdictForLoss(centipawnLoss, evaluationBefore, evaluationAfter),
   }
 }
 
@@ -82,7 +102,13 @@ function summarizePlayer(
     ? Math.round(totalLoss / playerMoves.length)
     : 0
   const accuracy = playerMoves.length
-    ? Math.round(100 * Math.exp(-averageCentipawnLoss / 220))
+    ? Math.max(0, Math.min(100, Math.round(
+        100 * (playerMoves.reduce(
+          (quality, move) =>
+            quality + 1 - Math.min(move.qualityDrop * 3, 0.8),
+          0,
+        ) / playerMoves.length),
+      )))
     : 100
 
   return {

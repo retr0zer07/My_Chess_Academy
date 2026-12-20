@@ -38,6 +38,9 @@ export interface MoveAssessment {
   fenAfter: string
   evaluationBefore: number
   evaluationAfter: number
+  expectedBefore: number
+  expectedAfter: number
+  qualityDrop: number
   mateBefore: number | null
   mateAfter: number | null
   centipawnLoss: number
