@@ -28,10 +28,10 @@ interface AssessOptions {
 }
 
 export function verdictForLoss(loss: number): MoveVerdict {
-  if (loss >= 250) return 'blunder'
-  if (loss >= 100) return 'mistake'
-  if (loss >= 50) return 'inaccuracy'
-  if (loss <= 8) return 'excellent'
+  if (loss >= 300) return 'blunder'
+  if (loss >= 120) return 'mistake'
+  if (loss >= 60) return 'inaccuracy'
+  if (loss <= 12) return 'excellent'
   return 'good'
 }
 
@@ -54,10 +54,13 @@ export function assessMove({
     uci: `${move.from}${move.to}${move.promotion ?? ''}`,
     bestMove: best.bestMove,
     principalVariation: best.pv,
+    responseLine: after.pv,
     fenBefore: move.before,
     fenAfter: move.after,
     evaluationBefore,
     evaluationAfter,
+    mateBefore: best.mate,
+    mateAfter: after.mate === null ? null : -after.mate,
     centipawnLoss,
     verdict: verdictForLoss(centipawnLoss),
   }

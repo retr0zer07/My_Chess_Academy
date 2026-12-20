@@ -1,5 +1,7 @@
 export interface PositionEvaluation {
   score: number
+  scoreType: 'cp' | 'mate'
+  mate: number | null
   bestMove: string
   depth: number
   pv: string
@@ -24,6 +26,8 @@ export function parseInfoLine(
   return {
     depth: Number(depth[1]),
     score: scoreMatch[1] === 'mate' ? mateToCentipawns(rawScore) : rawScore,
+    scoreType: scoreMatch[1] as 'cp' | 'mate',
+    mate: scoreMatch[1] === 'mate' ? rawScore : null,
     pv: pvMatch?.[1] ?? '',
   }
 }

@@ -1,6 +1,6 @@
 import type { GameAnalysis } from '../types'
 
-const STORAGE_KEY = 'my-chess-academy:analyses:v2'
+const STORAGE_KEY = 'my-chess-academy:analyses:v3'
 const CACHE_DAYS = 120
 const MAX_ENTRIES = 60
 

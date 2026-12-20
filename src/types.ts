@@ -33,10 +33,13 @@ export interface MoveAssessment {
   uci: string
   bestMove: string
   principalVariation: string
+  responseLine: string
   fenBefore: string
   fenAfter: string
   evaluationBefore: number
   evaluationAfter: number
+  mateBefore: number | null
+  mateAfter: number | null
   centipawnLoss: number
   verdict: MoveVerdict
 }

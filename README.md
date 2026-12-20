@@ -9,6 +9,7 @@ Aplicación web con **React, TypeScript y Vite** que consulta partidas públicas
 - Muestra precisión aproximada, pérdida media, imprecisiones, errores y errores graves.
 - Incluye una revisión guiada con tablero, línea principal, mejor jugada, navegación y explicación de cada error.
 - Compara la posición anterior con la jugada realizada y propone un ejercicio concreto para entrenarla.
+- Distingue mates forzados, piezas colgadas, jaques/ataques, capturas desaprovechadas, seguridad del rey, pérdidas de tiempo y coordinación.
 - Informa el progreso por posición y partida sin bloquear la interfaz.
 - Guarda hasta 60 análisis en `localStorage` durante 120 días para no repetirlos.
 - Permite cancelar el análisis y borrar la caché local.

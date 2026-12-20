@@ -972,6 +972,26 @@ h1 em {
   font-weight: 700;
   letter-spacing: 1.4px;
 }
+.lesson-category {
+  display: inline-flex;
+  padding: 4px 7px;
+  color: #d8e0c3 !important;
+  background: #26361e;
+  border: 1px solid #425a2f;
+  border-radius: 3px;
+}
+.lesson-category--mate,
+.lesson-category--hanging-piece { color: #ffc0b7 !important; background: #3a211e; border-color: #75433c; }
+.lesson-category--forcing-attack { color: #ffcf7b !important; background: #342a18; border-color: #695328; }
+.lesson-category--accurate { color: var(--green) !important; }
+.lesson-consequence {
+  margin-top: 14px;
+  padding: 13px !important;
+  background: rgba(255, 197, 107, .045);
+  border: 1px solid rgba(255, 197, 107, .2);
+  border-radius: 4px;
+}
+.lesson-consequence h4 { color: #ffc56b; }
 .lesson-card h3 { margin: 8px 0 10px; font-size: 18px; }
 .move-comparison {
   margin: 14px 0;

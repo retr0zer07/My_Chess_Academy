@@ -23,6 +23,19 @@ const verdictLabels: Record<MoveAssessment['verdict'], string> = {
   blunder: 'Grave',
 }
 
+const categoryLabels = {
+  mate: 'Red de mate',
+  'hanging-piece': 'Material colgado',
+  'forcing-attack': 'Ataque forzado',
+  'missed-capture': 'Captura desaprovechada',
+  'king-safety': 'Seguridad del rey',
+  tempo: 'Tiempo y coordinación',
+  opening: 'Desarrollo',
+  endgame: 'Técnica de final',
+  position: 'Decisión posicional',
+  accurate: 'Jugada precisa',
+} as const
+
 function evaluationText(score: number): string {
   if (Math.abs(score) >= 90_000) return `M${Math.ceil((100_000 - Math.abs(score)) / 100)}`
   const displayed = Math.abs(score) >= 0.5 ? (score / 100).toFixed(2) : '0.00'
@@ -384,11 +397,13 @@ export default function GameReview({
               <button type="button" onClick={() => setViewMode('best')}>
                 Mostrar jugada correcta
               </button>
-              <code>{currentMove.principalVariation || currentMove.bestMove}</code>
+              <code>{lesson.bestLineSan || currentMove.principalVariation || currentMove.bestMove}</code>
             </div>
 
             <section className="lesson-card">
-              <span>POR QUÉ IMPORTA</span>
+              <span className={`lesson-category lesson-category--${lesson.category}`}>
+                {categoryLabels[lesson.category]}
+              </span>
               <h3>{lesson.title}</h3>
               <div className="move-comparison">
                 <div>
@@ -403,6 +418,10 @@ export default function GameReview({
               </div>
               <h4>Por qué fue mala</h4>
               <p>{lesson.problem}</p>
+              <div className="lesson-consequence">
+                <h4>Consecuencia concreta</h4>
+                <p>{lesson.consequence}</p>
+              </div>
               <div>
                 <h4>Cómo mejorar</h4>
                 <p>{lesson.recommendation}</p>

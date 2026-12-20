@@ -8,6 +8,8 @@ describe('parseInfoLine', () => {
     ).toEqual({
       depth: 12,
       score: -42,
+      scoreType: 'cp',
+      mate: null,
       pv: 'e7e5 g1f3',
     })
   })
@@ -15,6 +17,7 @@ describe('parseInfoLine', () => {
   it('converts mating scores to a stable magnitude', () => {
     const result = parseInfoLine('info depth 10 score mate 3 pv d8h4')
     expect(result?.score).toBe(99_700)
+    expect(result?.mate).toBe(3)
   })
 
   it('ignores non-evaluation engine output', () => {

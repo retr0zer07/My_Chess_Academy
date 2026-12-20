@@ -5,10 +5,10 @@ import { assessMove, verdictForLoss } from './analyze'
 describe('move assessment', () => {
   it.each([
     [0, 'excellent'],
-    [49, 'good'],
-    [50, 'inaccuracy'],
-    [100, 'mistake'],
-    [250, 'blunder'],
+    [59, 'good'],
+    [60, 'inaccuracy'],
+    [120, 'mistake'],
+    [300, 'blunder'],
   ] as const)('classifies a loss of %i centipawns as %s', (loss, verdict) => {
     expect(verdictForLoss(loss)).toBe(verdict)
   })
@@ -20,8 +20,8 @@ describe('move assessment', () => {
     const assessment = assessMove({
       index: 0,
       move: chess.history({ verbose: true })[0] ?? move,
-      best: { score: 35, bestMove: 'e2e4', depth: 9, pv: 'e2e4' },
-      after: { score: 5, bestMove: 'c7c5', depth: 9, pv: 'c7c5' },
+      best: { score: 35, scoreType: 'cp', mate: null, bestMove: 'e2e4', depth: 9, pv: 'e2e4' },
+      after: { score: 5, scoreType: 'cp', mate: null, bestMove: 'c7c5', depth: 9, pv: 'c7c5' },
     })
 
     expect(assessment.color).toBe('white')
