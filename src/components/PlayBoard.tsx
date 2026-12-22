@@ -2,6 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { defaultPieces } from 'react-chessboard'
 import { StockfishClient } from '../lib/stockfish'
 import {
+  explainCoachMove,
+  explainRecommendedMove,
+  type CoachMoveExplanation,
+} from '../lib/coach'
+import {
   DIFFICULTIES,
   gameFromPgn,
   gameStatus,
@@ -126,6 +131,10 @@ export default function PlayBoard() {
   const [thinking, setThinking] = useState(false)
   const [resigned, setResigned] = useState(false)
   const [error, setError] = useState('')
+  const [coachMove, setCoachMove] = useState<CoachMoveExplanation>()
+  const [recommendation, setRecommendation] = useState<CoachMoveExplanation>()
+  const [coachThinking, setCoachThinking] = useState(false)
+  const [coachError, setCoachError] = useState('')
   const engineRef = useRef(new StockfishClient())
   const requestRef = useRef(0)
   const game = useMemo(() => gameFromPgn(pgn), [pgn])
@@ -148,6 +157,9 @@ export default function PlayBoard() {
         const next = gameFromPgn(pgn)
         const move = playUciMove(next, evaluation.bestMove)
         if (!move) throw new Error('Stockfish devolvió una jugada que no se pudo interpretar.')
+        setCoachMove(explainCoachMove(game.fen(), evaluation))
+        setRecommendation(undefined)
+        setCoachError('')
         setPgn(next.pgn())
       })
       .catch((caught: unknown) => {
@@ -159,6 +171,38 @@ export default function PlayBoard() {
       })
   }, [difficulty.depth, ended, game.fen, pgn, thinking, userTurn])
 
+  useEffect(() => {
+    if (!userTurn || ended || !lastMove || lastMove.color === (color === 'white' ? 'w' : 'b')) {
+      return
+    }
+    const controller = new AbortController()
+    setCoachThinking(true)
+    setCoachError('')
+    setRecommendation(undefined)
+    engineRef.current.evaluate(
+      game.fen(),
+      Math.min(8, Math.max(5, difficulty.depth)),
+      controller.signal,
+    )
+      .then((evaluation) => {
+        if (!controller.signal.aborted) {
+          setRecommendation(explainRecommendedMove(game.fen(), evaluation))
+        }
+      })
+      .catch((caught: unknown) => {
+        if (caught instanceof DOMException && caught.name === 'AbortError') return
+        setCoachError(
+          caught instanceof Error
+            ? caught.message
+            : 'El entrenador no pudo evaluar esta posición.',
+        )
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setCoachThinking(false)
+      })
+    return () => controller.abort()
+  }, [color, difficulty.depth, ended, lastMove?.lan, pgn, userTurn])
+
   function reset(nextColor = color) {
     requestRef.current += 1
     engineRef.current.terminate()
@@ -168,6 +212,10 @@ export default function PlayBoard() {
     setDestinations([])
     setResigned(false)
     setError('')
+    setCoachMove(undefined)
+    setRecommendation(undefined)
+    setCoachThinking(false)
+    setCoachError('')
     setThinking(false)
   }
 
@@ -182,6 +230,8 @@ export default function PlayBoard() {
       const next = gameFromPgn(pgn)
       const move = playSanMove(next, selected, square)
       if (move) {
+        setCoachMove(undefined)
+        setRecommendation(undefined)
         setPgn(next.pgn())
         setSelected(undefined)
         setDestinations([])
@@ -209,6 +259,9 @@ export default function PlayBoard() {
     setResigned(false)
     setSelected(undefined)
     setDestinations([])
+    setCoachMove(undefined)
+    setRecommendation(undefined)
+    setCoachError('')
   }
 
   function downloadPgn() {
@@ -297,6 +350,43 @@ export default function PlayBoard() {
             <span>ESTADO DE LA PARTIDA</span>
             <strong>{gameStatus(game, resigned, color)}</strong>
             <p>Selecciona una pieza y pulsa una de las casillas con punto.</p>
+          </div>
+          <div className="coach-panel">
+            <div className="coach-panel__heading">
+              <span className="coach-avatar">♞</span>
+              <div><span>TU ENTRENADOR</span><strong>Stockfish, explicado</strong></div>
+              {coachThinking && <i className="thinking-indicator">Calculando…</i>}
+            </div>
+            {!coachMove ? (
+              <p className="coach-empty">
+                Después de la jugada de Stockfish te explicaré su objetivo y qué respuesta conviene buscar.
+              </p>
+            ) : (
+              <>
+                <div className="coach-section">
+                  <span>POR QUÉ {coachMove.san}</span>
+                  <p>{coachMove.reason}</p>
+                  {coachMove.line && <small>Idea: {coachMove.line}</small>}
+                </div>
+                <div className="coach-section coach-section--recommendation">
+                  <span>TU SIGUIENTE JUGADA</span>
+                  {recommendation ? (
+                    <>
+                      <strong>{recommendation.san}</strong>
+                      <p>{recommendation.reason}</p>
+                      {recommendation.line && <small>Variante: {recommendation.line}</small>}
+                    </>
+                  ) : coachThinking ? (
+                    <p>Estoy buscando una continuación que tenga un objetivo claro…</p>
+                  ) : ended ? (
+                    <p>La partida ha terminado. Reinicia para practicar otra posición.</p>
+                  ) : (
+                    <p>Haz tu jugada cuando estés preparado; el análisis vuelve a actualizarse después.</p>
+                  )}
+                </div>
+              </>
+            )}
+            {coachError && <p className="message message--error" role="alert">{coachError}</p>}
           </div>
           {lastMove && (
             <div className="last-move-callout" key={lastMove.lan}>

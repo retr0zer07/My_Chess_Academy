@@ -817,7 +817,7 @@ h1 em {
 .play-move-row--latest { margin: 0 -6px; padding: 0 6px; background: rgba(199, 173, 103, .08); animation: highlight-move 700ms ease-out; }
 
 .game-sidebar { display: grid; gap: 12px; }
-.game-state, .play-moves, .play-tip {
+.game-state, .play-moves, .play-tip, .coach-panel {
   padding: 18px;
   background: #172a20;
   border: 1px solid #405345;
@@ -847,6 +847,42 @@ h1 em {
 .play-actions button:first-child { color: #172119; background: #c8af6a; border-color: #d9c78f; font-weight: 700; }
 .play-actions button:disabled { cursor: not-allowed; opacity: .4; }
 .play-tip { border-color: #4a5b42; background: #1a2d21; }
+.coach-panel {
+  padding: 0;
+  overflow: hidden;
+  border-color: #5d6749;
+  background: linear-gradient(145deg, rgba(195, 169, 97, .09), #172a20 48%);
+}
+.coach-panel__heading {
+  padding: 14px 17px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid #405345;
+}
+.coach-avatar {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  color: #172119;
+  background: #c8af6a;
+  border-radius: 50%;
+  font-family: Georgia, serif;
+  font-size: 20px;
+}
+.coach-panel__heading > div { display: grid; gap: 2px; }
+.coach-panel__heading > div > span { color: #a98f50; font-size: 7px; font-weight: 700; letter-spacing: 1.2px; }
+.coach-panel__heading strong { color: #e8dec3; font-family: 'Playfair Display', Georgia, serif; font-size: 15px; }
+.coach-panel__heading .thinking-indicator { margin-left: auto; }
+.coach-empty { margin: 0; padding: 17px; color: #90a095; font-size: 10px; line-height: 1.65; }
+.coach-section { padding: 14px 17px; border-bottom: 1px solid rgba(64, 83, 69, .75); }
+.coach-section > span { color: #c7ad67; font-size: 7px; font-weight: 700; letter-spacing: 1px; }
+.coach-section p { margin: 7px 0 0; color: #aab6aa; font-size: 10px; line-height: 1.65; }
+.coach-section small { display: block; margin-top: 8px; color: #7f9385; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 9px; line-height: 1.5; }
+.coach-section--recommendation { background: rgba(10, 25, 17, .25); border-bottom: 0; }
+.coach-section--recommendation > strong { display: block; margin-top: 7px; color: #eadcaa; font-family: 'Playfair Display', Georgia, serif; font-size: 24px; }
+.coach-panel > .message { margin: 0; border-width: 1px 0 0; border-radius: 0; }
 
 @keyframes pulse { 50% { opacity: .45; } }
 @keyframes move-chess-piece {
@@ -2380,6 +2416,7 @@ h1 em { color: #d4c18b; }
 :root[data-theme='light'] .game-state,
 :root[data-theme='light'] .play-moves,
 :root[data-theme='light'] .play-tip,
+:root[data-theme='light'] .coach-panel,
 :root[data-theme='light'] .plan-progress-card,
 :root[data-theme='light'] .plan-day {
   color: #30382f;
@@ -2497,6 +2534,14 @@ h1 em { color: #d4c18b; }
 :root[data-theme='light'] .last-move-callout { color: #435041; background: linear-gradient(110deg, rgba(157, 139, 74, .13), #f5efe1 55%); border-color: #b6aa84; }
 :root[data-theme='light'] .last-move-callout strong { color: #6f5a2c; }
 :root[data-theme='light'] .last-move-callout p { color: #717a6d; }
+:root[data-theme='light'] .coach-panel { background: linear-gradient(145deg, rgba(157, 139, 74, .12), #f5efe1 48%); }
+:root[data-theme='light'] .coach-panel__heading { border-color: #c9bea4; }
+:root[data-theme='light'] .coach-panel__heading strong,
+:root[data-theme='light'] .coach-section--recommendation > strong { color: #594922; }
+:root[data-theme='light'] .coach-section { border-color: #d3c9b0; }
+:root[data-theme='light'] .coach-empty,
+:root[data-theme='light'] .coach-section p,
+:root[data-theme='light'] .coach-section small { color: #717a6d; }
 
 :root[data-theme='light'] .plan-summary strong,
 :root[data-theme='light'] .plan-goal p { color: #3e493c; }
