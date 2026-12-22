@@ -45,6 +45,7 @@ async function fetchJson<T>(url: string, signal?: AbortSignal): Promise<T> {
   try {
     response = await fetch(url, {
       headers: { Accept: 'application/json' },
+      cache: 'no-store',
       signal,
     })
   } catch (error) {
@@ -125,9 +126,9 @@ export async function fetchRecentGames(
   }
 
   const collected: ChessComGame[] = []
-  const archives = archivesResponse.archives
-    .slice(-MAX_ARCHIVES_PER_REQUEST)
-    .reverse()
+  const archives = [...archivesResponse.archives]
+    .sort((left, right) => right.localeCompare(left))
+    .slice(0, MAX_ARCHIVES_PER_REQUEST)
 
   for (const archive of archives) {
     const gamesResponse = await fetchJson<GamesResponse>(archive, signal)

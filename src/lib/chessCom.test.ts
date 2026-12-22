@@ -47,6 +47,34 @@ describe('fetchRecentGames', () => {
     expect(result).toHaveLength(10)
     expect(result[0].end_time).toBe(1_700_000_013)
     expect(result.every((item) => item.pgn.length > 0)).toBe(true)
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ cache: 'no-store' }),
+    )
+  })
+
+  it('reads the newest archive first even when the list is not ordered', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(
+        jsonResponse({
+          archives: [
+            'https://api.chess.com/pub/player/example/games/2026/02',
+            'https://api.chess.com/pub/player/example/games/2025/12',
+            'https://api.chess.com/pub/player/example/games/2026/03',
+          ],
+        }),
+      )
+      .mockResolvedValueOnce(jsonResponse({ games: [game(20)] }))
+      .mockResolvedValueOnce(jsonResponse({ games: [game(10)] }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const result = await fetchRecentGames('example', 2)
+
+    expect(fetchMock.mock.calls[1][0]).toContain('/2026/03')
+    expect(result.map((item) => item.end_time)).toEqual([
+      1_700_000_020,
+      1_700_000_010,
+    ])
   })
 
   it('describes a possible CORS failure for network errors', async () => {
