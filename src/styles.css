@@ -21,7 +21,7 @@ html { scroll-behavior: smooth; }
 
 body {
   margin: 0;
-  min-width: 320px;
+  min-width: 0;
   min-height: 100vh;
   background:
     radial-gradient(circle at 80% 0%, rgba(199, 173, 103, .09), transparent 27rem),
@@ -2034,14 +2034,27 @@ footer a { white-space: nowrap; }
 
 @media (max-width: 760px) {
   .site-header, main, footer { padding-left: 20px; padding-right: 20px; }
-  .site-header { height: 72px; }
-  .main-nav { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); }
-  .main-nav button { min-width: 72px; padding: 7px 10px; }
-  .header-meta, .site-header .brand > span:last-child { display: none; }
-  .theme-toggle { margin-left: auto; min-width: 40px; width: 40px; padding: 0; }
-  .theme-toggle b { display: none; }
+  .site-header {
+    height: auto;
+    min-height: 118px;
+    padding-top: 14px;
+    padding-bottom: 14px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+  }
+  .brand { min-width: 0; white-space: nowrap; }
+  .main-nav {
+    position: static;
+    grid-column: 1 / -1;
+    width: 100%;
+    transform: none;
+  }
+  .main-nav button { min-width: 0; padding: 9px 6px; flex: 1; }
   .header-meta { display: none; }
-  .hero { padding-top: 76px; }
+  .theme-toggle { grid-column: 2; grid-row: 1; min-width: 40px; width: 40px; margin-left: 0; padding: 0; }
+  .theme-toggle b { display: none; }
+  .hero { padding-top: 54px; }
   h1 { letter-spacing: -2px; }
   .search-control { flex-wrap: wrap; padding: 10px 12px; }
   .search-control > span { margin-left: 5px; }
@@ -2132,6 +2145,7 @@ footer a { white-space: nowrap; }
 }
 
 @media (max-width: 410px) {
+  .brand { gap: 8px; font-size: 15px; }
   .score-row { gap: 13px; }
   .accuracy { width: 70px; height: 70px; flex-basis: 70px; }
   .result-card { padding: 17px; }
