@@ -1,6 +1,7 @@
 import { Chess } from 'chess.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { defaultPieces } from 'react-chessboard'
+import { Icon } from './Icons'
 import { explainMove, uciToSan } from '../lib/review'
 import type { GameAnalysis, MoveAssessment } from '../types'
 
@@ -38,7 +39,7 @@ function evaluationText(score: number): string {
   return score > 0 ? `+${displayed}` : displayed
 }
 
-function ChessBoard({
+export function ChessBoard({
   fen,
   orientation,
   playedMove,
@@ -268,7 +269,7 @@ export default function GameReview({
             <p>{analysis.engine} · profundidad {analysis.depth} · análisis local</p>
           </div>
           <button className="review-close" type="button" onClick={onClose} aria-label="Cerrar revisión">
-            ×
+            <Icon name="cross" />
           </button>
         </header>
 
@@ -329,7 +330,7 @@ export default function GameReview({
                 type="button"
                 onClick={() => setOrientation((value) => value === 'white' ? 'black' : 'white')}
               >
-                ↻ Girar tablero
+                <Icon name="rotate" /> Girar tablero
               </button>
               <button
                 type="button"

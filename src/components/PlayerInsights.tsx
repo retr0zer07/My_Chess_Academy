@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { Icon, LogoMark, type IconName } from './Icons'
 import { buildInsightsReport } from '../lib/patterns'
 import type { LessonCategory } from '../lib/review'
 import type { GameAnalysis } from '../types'
@@ -22,17 +23,22 @@ const phaseLabels = {
   endgame: 'Final',
 } as const
 
-const categoryIcons: Record<LessonCategory, string> = {
-  mate: '♚',
-  'hanging-piece': '♟',
-  'forcing-attack': '⚡',
-  'missed-capture': '×',
-  'king-safety': '♔',
-  tempo: '⏱',
-  opening: '♞',
-  endgame: '♜',
-  position: '◇',
-  accurate: '✓',
+const categoryIcons: Record<LessonCategory, IconName | 'knight'> = {
+  mate: 'king',
+  'hanging-piece': 'pawn',
+  'forcing-attack': 'bolt',
+  'missed-capture': 'cross',
+  'king-safety': 'king',
+  tempo: 'clock',
+  opening: 'knight',
+  endgame: 'rook',
+  position: 'diamond',
+  accurate: 'check',
+}
+
+function CategoryIcon({ category }: { category: LessonCategory }) {
+  const name = categoryIcons[category]
+  return name === 'knight' ? <LogoMark /> : <Icon name={name} />
 }
 
 export default function PlayerInsights({
@@ -71,7 +77,7 @@ export default function PlayerInsights({
 
       {priorityPattern && (
         <div className={`priority-pattern priority-pattern--${priorityPattern.severity}`}>
-          <div className="priority-pattern__icon">{categoryIcons[priorityPattern.category]}</div>
+          <div className="priority-pattern__icon"><CategoryIcon category={priorityPattern.category} /></div>
           <div className="priority-pattern__copy">
             <span>PRIORIDAD #1</span>
             <h3>{priorityPattern.title}</h3>
@@ -149,7 +155,7 @@ export default function PlayerInsights({
             report.patterns.map((pattern, index) => (
               <div className="pattern-row" key={pattern.category}>
                 <span className="pattern-rank">{String(index + 1).padStart(2, '0')}</span>
-                <div className="pattern-icon">{categoryIcons[pattern.category]}</div>
+                <div className="pattern-icon"><CategoryIcon category={pattern.category} /></div>
                 <div className="pattern-copy">
                   <strong>{pattern.title}</strong>
                   <span>{pattern.affectedPercent}% de partidas · {pattern.count} incidencias</span>

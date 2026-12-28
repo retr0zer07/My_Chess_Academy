@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Icon } from './Icons'
 import { buildInsightsReport } from '../lib/patterns'
 import {
   getCompletedPlanTasks,
@@ -115,7 +116,7 @@ export default function TrainingPlan({
                   className="complete-task"
                   onClick={() => toggleTask(task.id)}
                 >
-                  {done ? '✓ Completada' : 'Marcar como completada'}
+                  {done ? <><Icon name="check" /> Completada</> : 'Marcar como completada'}
                 </button>
               </div>
             </article>

@@ -32,6 +32,21 @@ export function getCachedAnalysis(id: string): GameAnalysis | undefined {
   return age <= CACHE_DAYS * 24 * 60 * 60 * 1000 ? entry : undefined
 }
 
+export function getRecentAnalyses(username: string, limit = 10): GameAnalysis[] {
+  const user = username.trim().toLocaleLowerCase()
+  if (!user) return []
+  const oldest = Date.now() - CACHE_DAYS * 24 * 60 * 60 * 1000
+  return Object.values(loadStore())
+    .filter((entry) =>
+      entry.analyzedAt >= oldest &&
+      [entry.white.username, entry.black.username].some(
+        (name) => name.toLocaleLowerCase() === user,
+      ),
+    )
+    .sort((left, right) => right.endTime - left.endTime)
+    .slice(0, limit)
+}
+
 export function saveAnalysis(analysis: GameAnalysis): void {
   const store = loadStore()
   store[analysis.id] = analysis

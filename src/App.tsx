@@ -4,6 +4,9 @@ import { fetchRecentGames } from './lib/chessCom'
 import { createSnapshot } from './lib/progress'
 import { StockfishClient } from './lib/stockfish'
 import GameReview from './components/GameReview'
+import HeroDemo from './components/HeroDemo'
+import HomePanel from './components/HomePanel'
+import { Icon, LogoMark } from './components/Icons'
 import PlayerInsights from './components/PlayerInsights'
 import TrainingPlan from './components/TrainingPlan'
 import PlayBoard from './components/PlayBoard'
@@ -13,6 +16,7 @@ import {
   clearAnalysisCache,
   countCachedAnalyses,
   getCachedAnalysis,
+  getRecentAnalyses,
   saveAnalysis,
   saveProgressSnapshot,
 } from './lib/storage'
@@ -53,15 +57,6 @@ function getInitialTheme(): Theme {
     // The system preference remains a safe fallback if storage is unavailable.
   }
   return window.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
-}
-
-function CrownIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="m3 7 4.5 4L12 4l4.5 7L21 7l-2 12H5L3 7Z" />
-      <path d="M6 22h12" />
-    </svg>
-  )
 }
 
 function SearchIcon() {
@@ -165,7 +160,7 @@ function ResultCard({
           rel="noreferrer"
           aria-label="Ver partida en Chess.com"
         >
-          ↗
+          <Icon name="external" />
         </a>
       </div>
 
@@ -276,10 +271,18 @@ function getLastUser(): string {
   }
 }
 
+function restoreResults(username: string): GameAnalysis[] {
+  try {
+    return getRecentAnalyses(username)
+  } catch {
+    return []
+  }
+}
+
 export default function App() {
   const [username, setUsername] = useState(getLastUser)
   const [analyzedUser, setAnalyzedUser] = useState(username)
-  const [results, setResults] = useState<GameAnalysis[]>([])
+  const [results, setResults] = useState<GameAnalysis[]>(() => restoreResults(username))
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [running, setRunning] = useState(false)
@@ -326,7 +329,6 @@ export default function App() {
     const controller = new AbortController()
     abortRef.current = controller
     setRunning(true)
-    setResults([])
     setDashboardSection('summary')
     setError('')
     setNotice('')
@@ -339,6 +341,7 @@ export default function App() {
         throw new Error('Este usuario aún no tiene partidas públicas archivadas.')
       }
 
+      if (player.toLocaleLowerCase() !== analyzedUser.toLocaleLowerCase()) setResults([])
       setAnalyzedUser(player)
       try {
         localStorage.setItem(LAST_USER_KEY, player)
@@ -453,6 +456,11 @@ export default function App() {
     }
   }
 
+  function openPlay() {
+    setPlayOpened(true)
+    setAppMode('play')
+  }
+
   function selectDashboardSection(section: DashboardSection) {
     setDashboardSection(section)
     requestAnimationFrame(() =>
@@ -467,7 +475,7 @@ export default function App() {
     <div className="app-shell">
       <header className="site-header">
         <a className="brand" href="#" aria-label="My Chess Academy, inicio">
-          <span className="brand-mark"><CrownIcon /></span>
+          <span className="brand-mark"><LogoMark /></span>
           <span>My Chess <b>Academy</b></span>
         </a>
         <nav className="main-nav" aria-label="Secciones principales">
@@ -481,10 +489,7 @@ export default function App() {
           <button
             type="button"
             className={appMode === 'play' ? 'active' : ''}
-            onClick={() => {
-              setPlayOpened(true)
-              setAppMode('play')
-            }}
+            onClick={openPlay}
           >
             Jugar
           </button>
@@ -514,9 +519,7 @@ export default function App() {
           aria-label={theme === 'dark' ? 'Activar modo claro' : 'Activar modo oscuro'}
           title={theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
         >
-          <span className={`theme-king theme-king--${theme}`} aria-hidden="true">
-            ♚
-          </span>
+          <span><Icon name={theme === 'dark' ? 'sun' : 'moon'} /></span>
           <b>{theme === 'dark' ? 'Claro' : 'Oscuro'}</b>
         </button>
       </header>
@@ -532,7 +535,7 @@ export default function App() {
             <TrainingSession games={results} username={analyzedUser} />
           ) : (
             <section className="training-empty training-empty--intro">
-              <span className="training-empty__icon">♞</span>
+              <span className="training-empty__icon"><LogoMark /></span>
               <span className="eyebrow">ENTRENAMIENTO PERSONALIZADO</span>
               <h2>Primero necesitamos tus partidas.</h2>
               <p>Analiza al menos un usuario para crear ejercicios desde posiciones reales y sus errores.</p>
@@ -543,13 +546,30 @@ export default function App() {
           <ProgressDashboard username={analyzedUser} refreshKey={progressRefresh} />
         ) : (
           <>
-        <section className="hero">
-          <div className="eyebrow"><span /> ENTRENAMIENTO INTELIGENTE</div>
-          <h1>Descubre dónde<br /><em>ganar tu próxima partida.</em></h1>
-          <p>
-            Conecta tus partidas públicas de Chess.com y deja que Stockfish
-            encuentre tus patrones, errores y mejores oportunidades.
-          </p>
+        {results.length > 0 && (
+          <HomePanel
+            games={results}
+            username={analyzedUser}
+            onTrain={() => setAppMode('training')}
+            onPlay={openPlay}
+            onOpenSummary={() => selectDashboardSection('summary')}
+            onOpenPlan={() => selectDashboardSection('plan')}
+          />
+        )}
+        <section className={results.length > 0 ? 'hero hero--compact' : 'hero hero--demo'}>
+          <div className="hero__copy">
+          {results.length > 0 ? (
+            <h2>Analiza tus partidas más recientes</h2>
+          ) : (
+            <>
+              <div className="eyebrow"><span /> ENTRENAMIENTO INTELIGENTE</div>
+              <h1>Descubre dónde<br /><em>ganar tu próxima partida.</em></h1>
+              <p className="hero__lead">
+                Conecta tus partidas públicas de Chess.com y deja que Stockfish
+                encuentre tus patrones, errores y mejores oportunidades.
+              </p>
+            </>
+          )}
 
           <form className="search-form" onSubmit={runAnalysis}>
             <label htmlFor="username">Usuario de Chess.com</label>
@@ -590,6 +610,8 @@ export default function App() {
               <span> El motor se ejecuta aquí y los resultados solo viven en tu navegador.</span>
             </div>
           </div>
+          </div>
+          {results.length === 0 && <HeroDemo />}
         </section>
 
         {(error || notice) && (
@@ -757,7 +779,7 @@ export default function App() {
       <footer>
         <span>My Chess Academy</span>
         <p>Aplicación independiente. No está afiliada a Chess.com. Stockfish se publica bajo GPL-3.0.</p>
-        <a href="https://www.chess.com" target="_blank" rel="noreferrer">Chess.com ↗</a>
+        <a href="https://www.chess.com" target="_blank" rel="noreferrer">Chess.com <Icon name="external" /></a>
       </footer>
 
       {review && (

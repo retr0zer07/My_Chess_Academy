@@ -11,7 +11,8 @@ Aplicación web con **React, TypeScript y Vite** que consulta partidas públicas
 - Crea un informe agregado con patrones recurrentes, fase más vulnerable, color más sólido y evidencia clicable.
 - Genera un plan semanal personalizado con prioridades, sesiones, objetivos medibles y progreso guardado localmente.
 - Guarda sesiones de análisis y compara precisión, pérdida, errores, resultados y entrenamiento a lo largo del tiempo.
-- Permite jugar partidas locales contra Stockfish con varios niveles, historial, deshacer y exportación PGN.
+- Recuerda el último usuario, restaura sus análisis guardados y propone el próximo ejercicio al abrir la app.
+- Permite jugar partidas locales contra Stockfish con varios niveles, pistas graduales opcionales, historial, deshacer y exportación PGN.
 - Compara la posición anterior con la jugada realizada y propone un ejercicio concreto para entrenarla.
 - Distingue mates forzados, piezas colgadas, jaques/ataques, capturas desaprovechadas, seguridad del rey, pérdidas de tiempo y coordinación.
 - Informa el progreso por posición y partida sin bloquear la interfaz.

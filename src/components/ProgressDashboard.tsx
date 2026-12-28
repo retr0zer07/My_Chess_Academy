@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { Icon } from './Icons'
 import { buildProgressReport, type AnalysisSnapshot } from '../lib/progress'
 import { getProgressSnapshots } from '../lib/storage'
 
@@ -68,7 +69,7 @@ export default function ProgressDashboard({
   if (!report) {
     return (
       <section className="progress-empty">
-        <span>↗</span>
+        <span><Icon name="trend" /></span>
         <h2>Aún no hay historial suficiente</h2>
         <p>El primer análisis quedará guardado automáticamente como punto de partida.</p>
       </section>

@@ -1,6 +1,7 @@
 import { Chess } from 'chess.js'
 import { useMemo, useState } from 'react'
 import { defaultPieces } from 'react-chessboard'
+import { Icon, LogoMark } from './Icons'
 import PromotionPicker from './PromotionPicker'
 import { isPromotionMove, type PromotionPiece } from '../lib/play'
 import { explainMove, uciToSan } from '../lib/review'
@@ -141,7 +142,7 @@ export default function TrainingSession({
   if (!exercise) {
     return (
       <section className="training-empty">
-        <span className="training-empty__icon">♞</span>
+        <span className="training-empty__icon"><LogoMark /></span>
         <h2>{exercises.length ? 'Sesión completada' : 'No hay ejercicios pendientes'}</h2>
         <p>
           Los ejercicios se generan desde tus errores y aparecen de nuevo cuando vence
@@ -178,7 +179,10 @@ export default function TrainingSession({
       <div className="exercise-layout">
         <div>
           <div className="exercise-turn">
-            <span>{exercise.move.color === 'white' ? '♔ Juegan blancas' : '♚ Juegan negras'}</span>
+            <span>
+              <i className={`side-dot side-dot--${exercise.move.color}`} />{' '}
+              {exercise.move.color === 'white' ? 'Juegan blancas' : 'Juegan negras'}
+            </span>
             <strong>{exercise.prompt}</strong>
           </div>
           <TrainingBoard
@@ -219,7 +223,7 @@ export default function TrainingSession({
 
           {feedback && (
             <div className={`exercise-feedback ${solved ? 'exercise-feedback--correct' : 'exercise-feedback--retry'}`} role="status">
-              <strong>{solved ? '✓ Resuelto' : 'Sigue calculando'}</strong>
+              <strong>{solved ? <><Icon name="check" /> Resuelto</> : 'Sigue calculando'}</strong>
               <p>{feedback}</p>
               {attemptedMove && <span>Tu intento: {attemptedMove}</span>}
             </div>

@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { defaultPieces } from 'react-chessboard'
+import { LogoMark } from './Icons'
 import PromotionPicker from './PromotionPicker'
 import { StockfishClient } from '../lib/stockfish'
 import {
   explainCoachMove,
   explainRecommendedMove,
+  pieceNames,
   type CoachMoveExplanation,
 } from '../lib/coach'
 import {
@@ -137,6 +139,7 @@ export default function PlayBoard() {
   const [error, setError] = useState('')
   const [coachMove, setCoachMove] = useState<CoachMoveExplanation>()
   const [recommendation, setRecommendation] = useState<CoachMoveExplanation>()
+  const [hintLevel, setHintLevel] = useState(0)
   const [coachThinking, setCoachThinking] = useState(false)
   const [coachError, setCoachError] = useState('')
   const engineRef = useRef(new StockfishClient())
@@ -147,8 +150,11 @@ export default function PlayBoard() {
   const history = game.history({ verbose: true })
   const lastMove = history.at(-1)
   const ended = resigned || game.isGameOver()
+  const hintFrom = recommendation?.uci.slice(0, 2)
+  const hintPiece = hintFrom ? game.get(hintFrom as Square) : undefined
 
   useEffect(() => () => engineRef.current.terminate(), [])
+  useEffect(() => setHintLevel(0), [pgn])
 
   useEffect(() => {
     if (ended || userTurn || thinking) return
@@ -316,8 +322,8 @@ export default function PlayBoard() {
           <div>
             <span>Tu color</span>
             <div className="segmented-control">
-              <button type="button" className={color === 'white' ? 'active' : ''} onClick={() => reset('white')}>♔ Blancas</button>
-              <button type="button" className={color === 'black' ? 'active' : ''} onClick={() => reset('black')}>♚ Negras</button>
+              <button type="button" className={color === 'white' ? 'active' : ''} onClick={() => reset('white')}><i className="side-dot side-dot--white" /> Blancas</button>
+              <button type="button" className={color === 'black' ? 'active' : ''} onClick={() => reset('black')}><i className="side-dot side-dot--black" /> Negras</button>
             </div>
           </div>
           <div>
@@ -374,24 +380,39 @@ export default function PlayBoard() {
           </div>
           <div className="coach-panel">
             <div className="coach-panel__heading">
-              <span className="coach-avatar">♞</span>
+              <span className="coach-avatar"><LogoMark /></span>
               <div><span>TU ENTRENADOR</span><strong>Stockfish, explicado</strong></div>
               {coachThinking && <i className="thinking-indicator">Calculando…</i>}
             </div>
             {!coachMove ? (
               <p className="coach-empty">
-                Después de la jugada de Stockfish te explicaré su objetivo y qué respuesta conviene buscar.
+                Después de la jugada de Stockfish te explicaré su objetivo y podrás pedir una pista para responder.
               </p>
             ) : (
               <>
                 <div className="coach-section">
                   <span>POR QUÉ {coachMove.san}</span>
                   <p>{coachMove.reason}</p>
-                  {coachMove.line && <small>Idea: {coachMove.line}</small>}
+                  {hintLevel >= 2 && coachMove.line && <small>Idea: {coachMove.line}</small>}
                 </div>
                 <div className="coach-section coach-section--recommendation">
                   <span>TU SIGUIENTE JUGADA</span>
-                  {recommendation ? (
+                  {recommendation && hintLevel < 2 ? (
+                    <>
+                      <p>
+                        {hintLevel === 0
+                          ? 'Piensa primero tu jugada. Si te atascas, pide una pista.'
+                          : `Pista: fíjate en tu ${hintPiece ? pieceNames[hintPiece.type] : 'pieza'} de ${hintFrom}.`}
+                      </p>
+                      <button
+                        type="button"
+                        className="coach-hint-button"
+                        onClick={() => setHintLevel((level) => level + 1)}
+                      >
+                        {hintLevel === 0 ? 'Dame una pista' : 'Mostrar la jugada'}
+                      </button>
+                    </>
+                  ) : recommendation ? (
                     <>
                       <strong>{recommendation.san}</strong>
                       <p>{recommendation.reason}</p>

@@ -9,7 +9,7 @@ export interface CoachMoveExplanation {
   line: string
 }
 
-const pieceNames: Record<string, string> = {
+export const pieceNames: Record<string, string> = {
   p: 'peón',
   n: 'caballo',
   b: 'alfil',
