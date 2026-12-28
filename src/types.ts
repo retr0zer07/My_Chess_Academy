@@ -7,6 +7,8 @@ export interface ChessPlayer {
 }
 
 export interface ChessComGame {
+  /** Set for imported games that have no Chess.com id. */
+  id?: string
   url: string
   pgn: string
   fen: string

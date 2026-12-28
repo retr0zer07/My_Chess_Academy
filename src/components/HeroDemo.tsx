@@ -5,7 +5,7 @@ const EXAMPLES = {
   mistake: {
     fen: 'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4',
     title: '3…Nf6?? permite mate',
-    text: 'El caballo ataca la dama, pero deja sin defender f7: 4.Qxf7# termina la partida.',
+    text: 'El caballo ataca la dama, pero no frena la amenaza: 4.Qxf7# es mate.',
   },
   fix: {
     fen: 'r1bqkbnr/pppp1p1p/2n3p1/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 0 4',

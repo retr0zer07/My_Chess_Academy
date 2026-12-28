@@ -7,6 +7,7 @@ import GameReview from './components/GameReview'
 import HeroDemo from './components/HeroDemo'
 import HomePanel from './components/HomePanel'
 import { Icon, LogoMark } from './components/Icons'
+import PgnImport from './components/PgnImport'
 import PlayerInsights from './components/PlayerInsights'
 import TrainingPlan from './components/TrainingPlan'
 import PlayBoard from './components/PlayBoard'
@@ -22,6 +23,7 @@ import {
 } from './lib/storage'
 import type {
   AnalysisProgress,
+  ChessComGame,
   GameAnalysis,
   MoveAssessment,
   PlayerSummary,
@@ -100,6 +102,7 @@ function playerFor(
 
 function resultTone(result: string): string {
   if (result === 'win') return 'Victoria'
+  if (result === 'unfinished') return 'Sin resultado'
   if (['agreed', 'repetition', 'stalemate', 'insufficient', '50move'].includes(result)) {
     return 'Tablas'
   }
@@ -153,15 +156,17 @@ function ResultCard({
             {formatTimeControl(analysis.timeClass, analysis.timeControl)}
           </p>
         </div>
-        <a
-          className="external-link"
-          href={analysis.gameUrl}
-          target="_blank"
-          rel="noreferrer"
-          aria-label="Ver partida en Chess.com"
-        >
-          <Icon name="external" />
-        </a>
+        {/^https?:\/\//.test(analysis.gameUrl) && (
+          <a
+            className="external-link"
+            href={analysis.gameUrl}
+            target="_blank"
+            rel="noreferrer"
+            aria-label="Ver partida original"
+          >
+            <Icon name="external" />
+          </a>
+        )}
       </div>
 
       <div className="score-row">
@@ -262,12 +267,22 @@ function getInitialCacheCount(): number {
 }
 
 const LAST_USER_KEY = 'my-chess-academy:last-user'
+// Kept apart because a name from an imported PGN may belong to someone else on Chess.com.
+const CHESS_COM_USER_KEY = 'my-chess-academy:chess-com-user'
 
-function getLastUser(): string {
+function readStoredUser(key: string): string {
   try {
-    return localStorage.getItem(LAST_USER_KEY) ?? ''
+    return localStorage.getItem(key) ?? ''
   } catch {
     return ''
+  }
+}
+
+function storeUser(key: string, user: string): void {
+  try {
+    localStorage.setItem(key, user)
+  } catch {
+    // The analysis still works when the browser blocks local storage.
   }
 }
 
@@ -280,9 +295,9 @@ function restoreResults(username: string): GameAnalysis[] {
 }
 
 export default function App() {
-  const [username, setUsername] = useState(getLastUser)
-  const [analyzedUser, setAnalyzedUser] = useState(username)
-  const [results, setResults] = useState<GameAnalysis[]>(() => restoreResults(username))
+  const [username, setUsername] = useState(() => readStoredUser(CHESS_COM_USER_KEY))
+  const [analyzedUser, setAnalyzedUser] = useState(() => readStoredUser(LAST_USER_KEY))
+  const [results, setResults] = useState<GameAnalysis[]>(() => restoreResults(analyzedUser))
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [running, setRunning] = useState(false)
@@ -324,6 +339,18 @@ export default function App() {
     event.preventDefault()
     const player = username.trim()
     if (!player || running) return
+    await analyzeGames(player, async (signal) => {
+      const games = await fetchRecentGames(player, 10, signal)
+      if (games.length > 0) storeUser(CHESS_COM_USER_KEY, player)
+      return games
+    })
+  }
+
+  async function analyzeGames(
+    player: string,
+    loadGames: (signal: AbortSignal) => Promise<ChessComGame[]>,
+  ) {
+    if (running) return
 
     abortRef.current?.abort()
     const controller = new AbortController()
@@ -336,18 +363,14 @@ export default function App() {
 
     const client = new StockfishClient()
     try {
-      const games = await fetchRecentGames(player, 10, controller.signal)
+      const games = await loadGames(controller.signal)
       if (games.length === 0) {
         throw new Error('Este usuario aún no tiene partidas públicas archivadas.')
       }
 
       if (player.toLocaleLowerCase() !== analyzedUser.toLocaleLowerCase()) setResults([])
       setAnalyzedUser(player)
-      try {
-        localStorage.setItem(LAST_USER_KEY, player)
-      } catch {
-        // The analysis still works when the browser blocks local storage.
-      }
+      storeUser(LAST_USER_KEY, player)
 
       const newResults: GameAnalysis[] = []
       setProgress((current) => ({
@@ -600,6 +623,12 @@ export default function App() {
             </div>
           </form>
 
+          <PgnImport
+            preferredPlayer={username || analyzedUser}
+            disabled={running}
+            onImport={(games, player) => void analyzeGames(player, async () => games)}
+          />
+
           <div className="privacy-note">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6l-7-3Z" />
@@ -630,12 +659,12 @@ export default function App() {
                   <h2>{running ? 'Analizando tus partidas' : 'Análisis completado'}</h2>
                   <p>
                     {progress.phase === 'loading'
-                      ? 'Conectando con los archivos públicos de Chess.com…'
+                      ? 'Cargando tus partidas…'
                       : progress.phase === 'restoring-cache'
                         ? 'Buscando resultados guardados…'
                         : running
                           ? `Partida ${progress.currentGame || 1} de ${progress.totalGames || 10} · ${progress.opponent || 'Preparando motor'}`
-                          : `${results.length} partidas listas para revisar.`}
+                          : `${results.length} ${results.length === 1 ? 'partida lista' : 'partidas listas'} para revisar.`}
                   </p>
                 </div>
               </div>
@@ -668,7 +697,7 @@ export default function App() {
                 <span className="dashboard-user-mark">{analyzedUser.slice(0, 1).toUpperCase()}</span>
                 <div>
                   <strong>{analyzedUser}</strong>
-                  <span>{results.length} partidas analizadas</span>
+                  <span>{results.length} {results.length === 1 ? 'partida analizada' : 'partidas analizadas'}</span>
                 </div>
               </div>
               <nav className="dashboard-tabs" aria-label="Secciones del análisis">

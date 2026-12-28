@@ -1,7 +1,9 @@
 import { Chess } from 'chess.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { defaultPieces } from 'react-chessboard'
+import { EvaluationBar, EvaluationGraph } from './Evaluation'
 import { Icon } from './Icons'
+import { evaluationText, whiteEvaluation } from '../lib/evaluation'
 import { explainMove, uciToSan } from '../lib/review'
 import type { GameAnalysis, MoveAssessment } from '../types'
 
@@ -32,12 +34,6 @@ const categoryLabels = {
   position: 'Decisión posicional',
   accurate: 'Jugada precisa',
 } as const
-
-function evaluationText(score: number): string {
-  if (Math.abs(score) >= 90_000) return `M${Math.ceil((100_000 - Math.abs(score)) / 100)}`
-  const displayed = Math.abs(score) >= 0.5 ? (score / 100).toFixed(2) : '0.00'
-  return score > 0 ? `+${displayed}` : displayed
-}
 
 export function ChessBoard({
   fen,
@@ -205,6 +201,7 @@ export default function GameReview({
       : viewMode === 'best'
         ? bestFen
         : currentMove.fenBefore
+  const displayedScore = whiteEvaluation(currentMove, viewMode === 'played' ? 'after' : 'before')
   const isMyMove = currentMove.color === playerColor
   const isError = ['inaccuracy', 'mistake', 'blunder'].includes(currentMove.verdict)
 
@@ -323,8 +320,8 @@ export default function GameReview({
           <div className="board-column">
             <div className="board-toolbar">
               <div className="evaluation-chip">
-                <strong>{evaluationText(currentMove.evaluationBefore)}</strong>
-                <span>antes</span>
+                <strong>{evaluationText(displayedScore)}</strong>
+                <span>para blancas</span>
               </div>
               <button
                 type="button"
@@ -364,17 +361,20 @@ export default function GameReview({
               </div>
             </div>
 
-            <ChessBoard
-              fen={displayedFen}
-              orientation={orientation}
-              playedMove={currentMove.uci}
-              bestMove={currentMove.bestMove}
-              playedVerdict={currentMove.verdict}
-              showPlayedHighlights={viewMode !== 'best'}
-              showBestHighlights={viewMode !== 'played'}
-              showPlayedArrow={showArrows && viewMode !== 'best'}
-              showBestArrow={showArrows && viewMode !== 'played'}
-            />
+            <div className="board-with-evaluation">
+              <EvaluationBar score={displayedScore} orientation={orientation} />
+              <ChessBoard
+                fen={displayedFen}
+                orientation={orientation}
+                playedMove={currentMove.uci}
+                bestMove={currentMove.bestMove}
+                playedVerdict={currentMove.verdict}
+                showPlayedHighlights={viewMode !== 'best'}
+                showBestHighlights={viewMode !== 'played'}
+                showPlayedArrow={showArrows && viewMode !== 'best'}
+                showBestArrow={showArrows && viewMode !== 'played'}
+              />
+            </div>
 
             <div className="board-controls">
               <button
@@ -416,6 +416,12 @@ export default function GameReview({
               </button>
             </div>
 
+            <EvaluationGraph
+              moves={analysis.moves}
+              selectedIndex={moveIndex}
+              playerColor={playerColor}
+              onSelect={selectMove}
+            />
           </div>
 
           <aside className="lesson-column">

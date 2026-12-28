@@ -68,7 +68,7 @@ export function createSnapshot(
     wins: summaries.filter((summary) => summary.result === 'win').length,
     draws: summaries.filter((summary) => isDraw(summary.result)).length,
     losses: summaries.length - summaries.filter(
-      (summary) => summary.result === 'win' || isDraw(summary.result),
+      (summary) => ['win', 'unfinished'].includes(summary.result) || isDraw(summary.result),
     ).length,
     exercisesAttempted: training.reduce((sum, record) => sum + record.attempts, 0),
     exercisesCorrect: training.reduce((sum, record) => sum + record.correct, 0),

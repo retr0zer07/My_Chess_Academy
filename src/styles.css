@@ -2733,3 +2733,83 @@ h1 em { color: #d4c18b; }
   .hero--demo { grid-template-columns: minmax(0, 1fr); gap: 40px; padding: 48px 0; }
   .hero-demo { width: 100%; max-width: 440px; margin: 0 auto; }
 }
+
+.pgn-import { max-width: 700px; margin: 18px auto 0; text-align: left; font-size: 14px; }
+.hero--demo .pgn-import { margin-left: 0; }
+.pgn-import summary { padding: 8px 2px; color: var(--accent); cursor: pointer; font-weight: 600; }
+.pgn-import__body {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 18px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+.pgn-import__body p { margin: 0; color: var(--muted); font-size: 14px; }
+.pgn-import textarea, .pgn-import select {
+  width: 100%;
+  padding: 10px 12px;
+  color: inherit;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font: inherit;
+}
+.pgn-import textarea { resize: vertical; font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+.pgn-import :is(textarea, input, select):focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.pgn-import input[type='file'] { max-width: 100%; }
+.pgn-import__actions { display: grid; gap: 10px; }
+.pgn-import__actions button {
+  min-height: 46px;
+  color: var(--surface);
+  background: var(--accent);
+  border: 0;
+  border-radius: 4px;
+  font-weight: 700;
+}
+
+.board-with-evaluation { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 8px; }
+.evaluation-bar {
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+  background: #151b15;
+  border: 1px solid #5a4432;
+  border-radius: 2px;
+}
+.evaluation-bar--black { align-items: flex-start; }
+.evaluation-bar span { width: 100%; background: #f3ead4; transition: height .25s ease; }
+
+.evaluation-graph { margin: 16px 0 0; }
+.evaluation-graph figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+.evaluation-graph figcaption span { color: var(--muted); font-size: 12px; }
+.evaluation-graph__plot {
+  position: relative;
+  height: 90px;
+  background: #151b15;
+  border: 1px solid #5a4432;
+  border-radius: 2px;
+  cursor: pointer;
+}
+.evaluation-graph__plot svg { width: 100%; height: 100%; display: block; }
+.evaluation-graph__plot polygon { fill: #f3ead4; }
+.evaluation-graph__plot line { stroke: #8a7748; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.evaluation-graph__cursor { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #c7ad67; }
+.evaluation-graph__dot {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  margin: -5px 0 0 -5px;
+  background: #d98a2b;
+  border: 1px solid #151b15;
+  border-radius: 50%;
+}
+.evaluation-graph__dot--blunder { background: #d5483a; }

@@ -187,6 +187,7 @@ function summarizePlayer(
 }
 
 function gameId(game: ChessComGame): string {
+  if (game.id) return game.id
   const match = game.url.match(/(\d+)$/)
   return match?.[1] ?? `${game.end_time}-${game.white.username}-${game.black.username}`
 }

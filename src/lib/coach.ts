@@ -1,5 +1,6 @@
 import { Chess } from 'chess.js'
 import type { Move, Square } from 'chess.js'
+import { aPiece, ofPiece, thePiece } from './pieces'
 import type { PositionEvaluation } from './stockfish'
 
 export interface CoachMoveExplanation {
@@ -64,7 +65,7 @@ function openedLineReason(chess: Chess, move: Move): string | undefined {
 
       const revealedSquare = squareAt(fromFile - fileStep, fromRank - rankStep)
       if (revealedSquare && !chess.get(revealedSquare)) {
-        return `La casilla ${move.from} queda libre y abre una línea para el ${pieceNames[piece.type]} de ${square}.`
+        return `La casilla ${move.from} queda libre y abre una línea para ${thePiece(pieceNames[piece.type])} de ${square}.`
       }
       break
     }
@@ -82,7 +83,7 @@ function moveReason(chess: Chess, move: Move): string {
   }
   if (move.captured) {
     const target = pieceNames[move.captured]
-    return `Captura un ${target} en ${move.to}; la línea del motor considera favorable ese cambio de material.`
+    return `Captura ${aPiece(target)} en ${move.to}; la línea del motor considera favorable ese cambio de material.`
   }
   if (move.isKingsideCastle() || move.isQueensideCastle()) {
     return 'Pone al rey a salvo y conecta las torres, completando una tarea prioritaria de la apertura.'
@@ -99,15 +100,15 @@ function moveReason(chess: Chess, move: Move): string {
     ((move.color === 'w' && move.from[1] === '1') ||
       (move.color === 'b' && move.from[1] === '8'))
   ) {
-    return `Desarrolla el ${pieceNames[move.piece]} desde su casilla inicial y aumenta su participación en el centro.`
+    return `Desarrolla ${thePiece(pieceNames[move.piece])} desde su casilla inicial y aumenta su participación en el centro.`
   }
   if (['d4', 'e4', 'd5', 'e5'].includes(move.to)) {
-    return `Lleva el ${pieceNames[move.piece]} al centro, desde donde controla más casillas y limita las opciones del rival.`
+    return `Lleva ${thePiece(pieceNames[move.piece])} al centro, desde donde controla más casillas y limita las opciones del rival.`
   }
   if (move.piece === 'p') {
     return `Avanza el peón para disputar espacio, fijar una casilla útil y preparar una mejor actividad de las piezas.`
   }
-  return `Mejora la posición del ${pieceNames[move.piece]} y responde mejor que las alternativas al plan más urgente.`
+  return `Mejora la posición ${ofPiece(pieceNames[move.piece])} y responde mejor que las alternativas al plan más urgente.`
 }
 
 export function lineToSan(fen: string, line: string, limit = 4): string {

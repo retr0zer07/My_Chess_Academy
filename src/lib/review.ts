@@ -1,3 +1,4 @@
+import { aPiece, capitalize, thePiece } from './pieces'
 import { Chess } from 'chess.js'
 import type { Move } from 'chess.js'
 import type { MoveAssessment } from '../types'
@@ -211,7 +212,7 @@ export function explainMove(move: MoveAssessment): MoveLesson {
     category = 'hanging-piece'
     const capturedName = pieceNames[opponentReply.captured]
     const capturedValue = pieceValues[opponentReply.captured]
-    title = `Dejas un ${capturedName} colgado en ${opponentReply.to}`
+    title = `Dejas ${aPiece(capturedName)} sin defensa en ${opponentReply.to}`
     problem =
       `${move.san} permite inmediatamente ${opponentReply.san}, que captura tu ${capturedName} en ${opponentReply.to}. La pérdida directa es de ${capturedValue} punto(s).`
     consequence =
@@ -245,9 +246,9 @@ export function explainMove(move: MoveAssessment): MoveLesson {
   ) {
     category = 'missed-capture'
     const target = pieceNames[recommended.captured]
-    title = `No captura el ${target} disponible`
+    title = `No captura ${thePiece(target)} disponible`
     problem =
-      `${bestMoveSan} captura un ${target} en ${recommended.to}. Tras las respuestas de la línea principal, el material neto mejora aproximadamente ${bestLineMaterialGain.toFixed(1)} punto(s), mientras ${move.san} deja pasar esa oportunidad.`
+      `${bestMoveSan} captura ${aPiece(target)} en ${recommended.to}. Tras las respuestas de la línea principal, el material neto mejora aproximadamente ${bestLineMaterialGain.toFixed(1)} punto(s), mientras ${move.san} deja pasar esa oportunidad.`
     consequence =
       `La captura recomendada cambia la evaluación a tu favor antes de que el rival pueda consolidarse.`
     recommendation =
@@ -259,7 +260,7 @@ export function explainMove(move: MoveAssessment): MoveLesson {
     const plannedPiece = recommended ? pieceNames[recommended.piece] : 'pieza'
     title = `Usas un tiempo moviendo el rey en vez de ${bestMoveSan}`
     problem =
-      `${move.san} desplaza al rey desde ${actual.from} hasta ${actual.to}, pero no crea una amenaza ni corrige el problema principal. El plan ${bestMoveSan} usa el ${plannedPiece} para mejorar la actividad o contener la posición.`
+      `${move.san} desplaza al rey desde ${actual.from} hasta ${actual.to}, pero no crea una amenaza ni corrige el problema principal. El plan ${bestMoveSan} usa ${thePiece(plannedPiece)} para mejorar la actividad o contener la posición.`
     consequence =
       responseSan === '—'
         ? `Mover el rey permite al rival elegir su mejor plan sin oposición concreta.`
@@ -273,7 +274,7 @@ export function explainMove(move: MoveAssessment): MoveLesson {
     const plannedPiece = recommended ? pieceNames[recommended.piece] : 'pieza'
     title = `El avance de peón llega antes de tiempo`
     problem =
-      `${move.san} mueve un peón y consume un tiempo en ${actual.to}, pero deja pendiente la acción más útil: activar o defender una ${plannedPiece} con ${bestMoveSan}.`
+      `${move.san} mueve un peón y consume un tiempo en ${actual.to}, pero deja pendiente la acción más útil: activar o defender ${aPiece(plannedPiece)} con ${bestMoveSan}.`
     consequence =
       responseSan === '—'
         ? `El avance no crea una amenaza forzada.`
@@ -281,13 +282,13 @@ export function explainMove(move: MoveAssessment): MoveLesson {
     recommendation =
       'Justifica cada avance de peón: debe luchar por una casilla, bloquear al rival, abrir una línea o crear una amenaza concreta. Si no cumple una de esas tareas, mejora una pieza.'
     exercise =
-      `Compara la casilla ${actual.to} con la que ocupa o controla la ${plannedPiece} después de ${bestMoveSan}. ¿Cuál respuesta incómoda crea cada movimiento?`
+      `Compara la casilla ${actual.to} con la que ocupa o controla ${thePiece(plannedPiece)} después de ${bestMoveSan}. ¿Cuál respuesta incómoda crea cada movimiento?`
   } else if (actual && recommended && actual.piece === recommended.piece) {
     category = 'tempo'
     const movedPiece = pieceNames[actual.piece]
-    title = `La ${movedPiece} iba a otra casilla`
+    title = `${capitalize(thePiece(movedPiece))} iba a otra casilla`
     problem =
-      `${move.san} coloca la ${movedPiece} en ${actual.to}, pero desde ${recommended.to} trabaja con más efecto. ${bestMoveSan} mejora la actividad o la defensa antes de que el rival se organice.`
+      `${move.san} coloca ${thePiece(movedPiece)} en ${actual.to}, pero desde ${recommended.to} trabaja con más efecto. ${bestMoveSan} mejora la actividad o la defensa antes de que el rival se organice.`
     consequence =
       responseSan === '—'
         ? `Después de ${move.san}, el objetivo principal queda sin resolver.`
@@ -295,22 +296,22 @@ export function explainMove(move: MoveAssessment): MoveLesson {
     recommendation =
       'Cuando tengas dos casillas para la misma pieza, compara qué amenazas crea, qué casillas controla y con qué rapidez puede llegar al punto de ruptura.'
     exercise =
-      `Dibuja las casillas controladas por la ${movedPiece} en ${actual.to} y en ${recommended.to}. Elige la ubicación que crea más amenazas sin quedar desprotegida.`
+      `Dibuja las casillas controladas por ${thePiece(movedPiece)} en ${actual.to} y en ${recommended.to}. Elige la ubicación que crea más amenazas sin quedar desprotegida.`
   } else if (actual && recommended) {
     category = 'tempo'
     const actualPiece = pieceNames[actual.piece]
     const plannedPiece = pieceNames[recommended.piece]
-    title = `Mueve la ${actualPiece} y descuida el plan con ${plannedPiece}`
+    title = `Mueve ${thePiece(actualPiece)} y descuida el plan con ${plannedPiece}`
     problem =
-      `${move.san} lleva tu ${actualPiece} de ${actual.from} a ${actual.to}. En esta posición, ${bestMoveSan} obtiene más actividad llevando primero la ${plannedPiece} a ${recommended.to}.`
+      `${move.san} lleva tu ${actualPiece} de ${actual.from} a ${actual.to}. En esta posición, ${bestMoveSan} obtiene más actividad llevando primero ${thePiece(plannedPiece)} a ${recommended.to}.`
     consequence =
       responseSan === '—'
         ? `La diferencia no es material inmediata, sino que permite al rival elegir su siguiente tarea antes que tú.`
-        : `El rival usa ${responseSan} para continuar su plan antes de que la ${plannedPiece} quede coordinada en la casilla deseada.`
+        : `El rival usa ${responseSan} para continuar su plan antes de que ${thePiece(plannedPiece)} llegue a la casilla deseada.`
     recommendation =
       `Ordena tus candidatas por tarea: amenaza, defensa, mejora de la pieza más pasiva. Aquí ${bestMoveSan} resuelve una tarea más urgente que ${move.san}.`
     exercise =
-      `Sin mover piezas, explica qué tarea cumple la ${plannedPiece} en ${recommended.to} y qué objetivo concreto deja de cumplir tu ${actualPiece} en ${actual.to}.`
+      `Sin mover piezas, explica qué tarea cumple ${thePiece(plannedPiece)} en ${recommended.to} y qué objetivo concreto deja de cumplir tu ${actualPiece} en ${actual.to}.`
   } else if (phase === 'opening') {
     category = 'opening'
     title = `${move.san} retrasa el plan de apertura`
