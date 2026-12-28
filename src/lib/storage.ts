@@ -49,13 +49,17 @@ export function countCachedAnalyses(): number {
   return Object.keys(loadStore()).length
 }
 
+function planWeekKey(username: string, now = new Date()): string {
+  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7))
+  return `${username.toLocaleLowerCase()}:${monday.getFullYear()}-${monday.getMonth() + 1}-${monday.getDate()}`
+}
+
 export function getCompletedPlanTasks(username: string): string[] {
   const serialized = localStorage.getItem(PLAN_STORAGE_KEY)
   if (!serialized) return []
   const store = JSON.parse(serialized) as Record<string, string[]>
-  return Array.isArray(store[username.toLocaleLowerCase()])
-    ? store[username.toLocaleLowerCase()]
-    : []
+  const tasks = store[planWeekKey(username)]
+  return Array.isArray(tasks) ? tasks : []
 }
 
 export function saveCompletedPlanTasks(
@@ -66,7 +70,11 @@ export function saveCompletedPlanTasks(
   const store = serialized
     ? (JSON.parse(serialized) as Record<string, string[]>)
     : {}
-  store[username.toLocaleLowerCase()] = [...completed]
+  const user = username.toLocaleLowerCase()
+  for (const key of Object.keys(store)) {
+    if (key.split(':')[0] === user) delete store[key]
+  }
+  store[planWeekKey(username)] = [...completed]
   localStorage.setItem(PLAN_STORAGE_KEY, JSON.stringify(store))
 }
 

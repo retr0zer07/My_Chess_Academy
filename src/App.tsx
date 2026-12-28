@@ -266,8 +266,19 @@ function getInitialCacheCount(): number {
   }
 }
 
+const LAST_USER_KEY = 'my-chess-academy:last-user'
+
+function getLastUser(): string {
+  try {
+    return localStorage.getItem(LAST_USER_KEY) ?? ''
+  } catch {
+    return ''
+  }
+}
+
 export default function App() {
-  const [username, setUsername] = useState('')
+  const [username, setUsername] = useState(getLastUser)
+  const [analyzedUser, setAnalyzedUser] = useState(username)
   const [results, setResults] = useState<GameAnalysis[]>([])
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -277,6 +288,7 @@ export default function App() {
   const [review, setReview] = useState<{ analysis: GameAnalysis; ply?: number } | null>(null)
   const [dashboardSection, setDashboardSection] = useState<DashboardSection>('summary')
   const [appMode, setAppMode] = useState<AppMode>('analysis')
+  const [playOpened, setPlayOpened] = useState(false)
   const [theme, setTheme] = useState<Theme>(getInitialTheme)
   const [progressRefresh, setProgressRefresh] = useState(0)
   const abortRef = useRef<AbortController | null>(null)
@@ -307,7 +319,8 @@ export default function App() {
 
   async function runAnalysis(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!username.trim() || running) return
+    const player = username.trim()
+    if (!player || running) return
 
     abortRef.current?.abort()
     const controller = new AbortController()
@@ -321,9 +334,16 @@ export default function App() {
 
     const client = new StockfishClient()
     try {
-      const games = await fetchRecentGames(username, 10, controller.signal)
+      const games = await fetchRecentGames(player, 10, controller.signal)
       if (games.length === 0) {
         throw new Error('Este usuario aún no tiene partidas públicas archivadas.')
+      }
+
+      setAnalyzedUser(player)
+      try {
+        localStorage.setItem(LAST_USER_KEY, player)
+      } catch {
+        // The analysis still works when the browser blocks local storage.
       }
 
       const newResults: GameAnalysis[] = []
@@ -338,7 +358,7 @@ export default function App() {
 
         const game = games[index]
         const opponent =
-          game.white.username.toLocaleLowerCase() === username.trim().toLocaleLowerCase()
+          game.white.username.toLocaleLowerCase() === player.toLocaleLowerCase()
             ? game.black.username
             : game.white.username
         let cached: GameAnalysis | undefined
@@ -401,7 +421,7 @@ export default function App() {
       setCacheCount(getInitialCacheCount())
       setProgress((current) => ({ ...current, phase: 'complete' }))
       try {
-        saveProgressSnapshot(createSnapshot(username, newResults))
+        saveProgressSnapshot(createSnapshot(player, newResults))
         setProgressRefresh((value) => value + 1)
       } catch {
         setNotice('El análisis terminó, pero el navegador no pudo guardar su punto de progreso.')
@@ -461,7 +481,10 @@ export default function App() {
           <button
             type="button"
             className={appMode === 'play' ? 'active' : ''}
-            onClick={() => setAppMode('play')}
+            onClick={() => {
+              setPlayOpened(true)
+              setAppMode('play')
+            }}
           >
             Jugar
           </button>
@@ -499,11 +522,14 @@ export default function App() {
       </header>
 
       <main>
-        {appMode === 'play' ? (
-          <PlayBoard />
-        ) : appMode === 'training' ? (
+        {playOpened && (
+          <div hidden={appMode !== 'play'}>
+            <PlayBoard />
+          </div>
+        )}
+        {appMode === 'play' ? null : appMode === 'training' ? (
           results.length > 0 ? (
-            <TrainingSession games={results} username={username} />
+            <TrainingSession games={results} username={analyzedUser} />
           ) : (
             <section className="training-empty training-empty--intro">
               <span className="training-empty__icon">♞</span>
@@ -514,7 +540,7 @@ export default function App() {
             </section>
           )
         ) : appMode === 'progress' ? (
-          <ProgressDashboard username={username || results[0]?.white.username || 'hikaru'} refreshKey={progressRefresh} />
+          <ProgressDashboard username={analyzedUser} refreshKey={progressRefresh} />
         ) : (
           <>
         <section className="hero">
@@ -617,9 +643,9 @@ export default function App() {
           <section className="results-section" id="analysis-dashboard">
             <div className="dashboard-topbar">
               <div>
-                <span className="dashboard-user-mark">{username.slice(0, 1).toUpperCase()}</span>
+                <span className="dashboard-user-mark">{analyzedUser.slice(0, 1).toUpperCase()}</span>
                 <div>
-                  <strong>{username}</strong>
+                  <strong>{analyzedUser}</strong>
                   <span>{results.length} partidas analizadas</span>
                 </div>
               </div>
@@ -638,7 +664,7 @@ export default function App() {
                 >
                   <span>02</span> Patrones
                   <b>{results.reduce((total, game) => total + game.moves.filter((move) =>
-                    move.color === (game.white.username.toLowerCase() === username.toLowerCase() ? 'white' : 'black') &&
+                    move.color === (game.white.username.toLowerCase() === analyzedUser.toLowerCase() ? 'white' : 'black') &&
                     ['mistake', 'blunder'].includes(move.verdict),
                   ).length, 0)}</b>
                 </button>
@@ -669,7 +695,7 @@ export default function App() {
             {['summary', 'patterns'].includes(dashboardSection) && (
             <PlayerInsights
               games={results}
-              username={username}
+              username={analyzedUser}
               onReview={(analysis, ply) => setReview({ analysis, ply })}
               section={dashboardSection === 'patterns' ? 'patterns' : 'summary'}
             />
@@ -678,7 +704,7 @@ export default function App() {
             {dashboardSection === 'plan' && (
               <TrainingPlan
                 games={results}
-                username={username}
+                username={analyzedUser}
                 onReview={(analysis, ply) => setReview({ analysis, ply })}
               />
             )}
@@ -697,7 +723,7 @@ export default function App() {
                     <ResultCard
                       key={analysis.id}
                       analysis={analysis}
-                      username={username}
+                      username={analyzedUser}
                       onReview={(selectedAnalysis, ply) => setReview({ analysis: selectedAnalysis, ply })}
                     />
                   ))}
@@ -737,7 +763,7 @@ export default function App() {
       {review && (
         <GameReview
           analysis={review.analysis}
-          username={username}
+          username={analyzedUser}
           initialPly={review.ply}
           onClose={() => setReview(null)}
         />

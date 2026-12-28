@@ -205,6 +205,7 @@ export default function GameReview({
         ? bestFen
         : currentMove.fenBefore
   const isMyMove = currentMove.color === playerColor
+  const isError = ['inaccuracy', 'mistake', 'blunder'].includes(currentMove.verdict)
 
   useEffect(() => {
     const overlay = document.querySelector<HTMLElement>('.review-overlay')
@@ -485,14 +486,14 @@ export default function GameReview({
                 </div>
                 <div className="move-comparison__arrow">→</div>
                 <div>
-                  <span>Era correcto</span>
+                  <span>{isError ? 'Era correcto' : 'Stockfish prefiere'}</span>
                   <strong>{bestMoveSan}</strong>
                 </div>
               </div>
-              <h4>Por qué fue mala</h4>
+              <h4>{isError ? 'Por qué fue mala' : 'Valoración de la jugada'}</h4>
               <p>{lesson.problem}</p>
               <div className="lesson-consequence">
-                <h4>Consecuencia concreta</h4>
+                <h4>{isError ? 'Consecuencia concreta' : 'Resultado'}</h4>
                 <p>{lesson.consequence}</p>
               </div>
               <div>

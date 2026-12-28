@@ -2,6 +2,7 @@ import { Chess } from 'chess.js'
 import type { Move, Square } from 'chess.js'
 
 export type PlayColor = 'white' | 'black'
+export type PromotionPiece = 'q' | 'r' | 'b' | 'n'
 
 export interface Difficulty {
   id: 'casual' | 'club' | 'advanced'
@@ -32,13 +33,20 @@ export function legalDestinations(game: Chess, square: string): string[] {
     .map((move) => move.to)
 }
 
+export function isPromotionMove(game: Chess, from: string, to: string): boolean {
+  return game
+    .moves({ square: from as Square, verbose: true })
+    .some((move) => move.to === to && Boolean(move.promotion))
+}
+
 export function playSanMove(
   game: Chess,
   from: string,
   to: string,
+  promotion: PromotionPiece = 'q',
 ): Move | undefined {
   try {
-    return game.move({ from, to, promotion: 'q' })
+    return game.move({ from, to, promotion })
   } catch {
     return undefined
   }

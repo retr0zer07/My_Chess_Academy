@@ -1,6 +1,8 @@
 import { Chess } from 'chess.js'
 import { useMemo, useState } from 'react'
 import { defaultPieces } from 'react-chessboard'
+import PromotionPicker from './PromotionPicker'
+import { isPromotionMove, type PromotionPiece } from '../lib/play'
 import { explainMove, uciToSan } from '../lib/review'
 import {
   createTrainingExercises,
@@ -81,6 +83,7 @@ export default function TrainingSession({
   })
   const [exerciseIndex, setExerciseIndex] = useState(0)
   const [selected, setSelected] = useState<string>()
+  const [promotionTarget, setPromotionTarget] = useState<string>()
   const [attemptedMove, setAttemptedMove] = useState('')
   const [hintLevel, setHintLevel] = useState(0)
   const [feedback, setFeedback] = useState('')
@@ -103,21 +106,23 @@ export default function TrainingSession({
     setProgress(next)
   }
 
+  function attemptMove(from: string, to: string, promotion?: PromotionPiece) {
+    const result = validateTrainingMove(exercise, `${from}${to}${promotion ?? ''}`)
+    setPromotionTarget(undefined)
+    setAttemptedMove(`${from} → ${to}${promotion ? `=${promotion.toUpperCase()}` : ''}`)
+    setFeedback(result.feedback)
+    record(result.correct)
+    if (result.correct) setSolved(true)
+    else setSelected(undefined)
+  }
+
   function selectSquare(square: string) {
     if (!exercise || solved) return
+    setPromotionTarget(undefined)
     const ownColor = exercise.move.color === 'white' ? 'w' : 'b'
     if (selected && destinations.includes(square as Square)) {
-      const uci = `${selected}${square}`
-      const result = validateTrainingMove(exercise, uci)
-      setAttemptedMove(`${selected} → ${square}`)
-      setFeedback(result.feedback)
-      if (result.correct) {
-        record(true)
-        setSolved(true)
-      } else {
-        record(false)
-        setSelected(undefined)
-      }
+      if (isPromotionMove(game, selected, square)) setPromotionTarget(square)
+      else attemptMove(selected, square)
       return
     }
     setSelected(game.get(square as Square)?.color === ownColor ? square : undefined)
@@ -126,6 +131,7 @@ export default function TrainingSession({
   function nextExercise() {
     setExerciseIndex((index) => index + 1)
     setSelected(undefined)
+    setPromotionTarget(undefined)
     setAttemptedMove('')
     setHintLevel(0)
     setFeedback('')
@@ -183,6 +189,13 @@ export default function TrainingSession({
             onSelect={selectSquare}
             disabled={solved}
           />
+          {selected && promotionTarget && !solved && (
+            <PromotionPicker
+              color={exercise.move.color}
+              onChoose={(piece) => attemptMove(selected, promotionTarget, piece)}
+              onCancel={() => setPromotionTarget(undefined)}
+            />
+          )}
         </div>
 
         <aside className="exercise-sidebar">

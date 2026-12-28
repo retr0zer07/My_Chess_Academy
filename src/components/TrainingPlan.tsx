@@ -37,7 +37,8 @@ export default function TrainingPlan({
   const plan = useMemo(() => createWeeklyTrainingPlan(report, username), [report, username])
   const [completed, setCompleted] = useState(() => loadCompleted(username))
   const [saveError, setSaveError] = useState('')
-  const progress = plan.tasks.length ? Math.round((completed.size / plan.tasks.length) * 100) : 0
+  const completedCount = plan.tasks.filter((task) => completed.has(task.id)).length
+  const progress = plan.tasks.length ? Math.round((completedCount / plan.tasks.length) * 100) : 0
 
   function toggleTask(taskId: string) {
     const next = new Set(completed)
@@ -65,7 +66,7 @@ export default function TrainingPlan({
         </div>
         <div className="plan-progress-card">
           <strong>{progress}%</strong>
-          <span>{completed.size} de {plan.tasks.length} tareas</span>
+          <span>{completedCount} de {plan.tasks.length} tareas</span>
           <div><i style={{ width: `${progress}%` }} /></div>
         </div>
       </div>

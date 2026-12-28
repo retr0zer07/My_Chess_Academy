@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { defaultPieces } from 'react-chessboard'
+import PromotionPicker from './PromotionPicker'
 import { StockfishClient } from '../lib/stockfish'
 import {
   explainCoachMove,
@@ -10,10 +11,12 @@ import {
   DIFFICULTIES,
   gameFromPgn,
   gameStatus,
+  isPromotionMove,
   legalDestinations,
   playSanMove,
   playUciMove,
   type PlayColor,
+  type PromotionPiece,
 } from '../lib/play'
 import type { Move } from 'chess.js'
 import type { Square } from 'chess.js'
@@ -128,6 +131,7 @@ export default function PlayBoard() {
   const [difficultyId, setDifficultyId] = useState(DIFFICULTIES[1].id)
   const [selected, setSelected] = useState<string>()
   const [destinations, setDestinations] = useState<string[]>([])
+  const [promotionTarget, setPromotionTarget] = useState<string>()
   const [thinking, setThinking] = useState(false)
   const [resigned, setResigned] = useState(false)
   const [error, setError] = useState('')
@@ -208,6 +212,7 @@ export default function PlayBoard() {
     engineRef.current.terminate()
     setPgn('')
     setColor(nextColor)
+    setPromotionTarget(undefined)
     setSelected(undefined)
     setDestinations([])
     setResigned(false)
@@ -219,24 +224,32 @@ export default function PlayBoard() {
     setThinking(false)
   }
 
+  function commitMove(from: string, to: string, promotion?: PromotionPiece): boolean {
+    const next = gameFromPgn(pgn)
+    if (!playSanMove(next, from, to, promotion)) return false
+    setCoachMove(undefined)
+    setRecommendation(undefined)
+    setPgn(next.pgn())
+    setSelected(undefined)
+    setDestinations([])
+    setPromotionTarget(undefined)
+    return true
+  }
+
   function selectSquare(square: string) {
     if (!userTurn || thinking || ended) return
+    setPromotionTarget(undefined)
     if (selected === square) {
       setSelected(undefined)
       setDestinations([])
       return
     }
     if (selected) {
-      const next = gameFromPgn(pgn)
-      const move = playSanMove(next, selected, square)
-      if (move) {
-        setCoachMove(undefined)
-        setRecommendation(undefined)
-        setPgn(next.pgn())
-        setSelected(undefined)
-        setDestinations([])
+      if (isPromotionMove(game, selected, square)) {
+        setPromotionTarget(square)
         return
       }
+      if (commitMove(selected, square)) return
     }
     const ownPiece = game.get(square as Square)?.color === (color === 'white' ? 'w' : 'b')
     if (ownPiece) {
@@ -256,6 +269,7 @@ export default function PlayBoard() {
       next.undo()
     }
     setPgn(next.pgn())
+    setPromotionTarget(undefined)
     setResigned(false)
     setSelected(undefined)
     setDestinations([])
@@ -336,6 +350,13 @@ export default function PlayBoard() {
             disabled={!userTurn || thinking || ended}
             onSquareClick={selectSquare}
           />
+          {selected && promotionTarget && !ended && (
+            <PromotionPicker
+              color={color}
+              onChoose={(piece) => commitMove(selected, promotionTarget, piece)}
+              onCancel={() => setPromotionTarget(undefined)}
+            />
+          )}
           <div className="player-strip player-strip--you">
             <span className="player-avatar player-avatar--you">Tú</span>
             <div><strong>Tú</strong><span>{color === 'white' ? 'Blancas' : 'Negras'}</span></div>
